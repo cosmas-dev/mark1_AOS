@@ -56,6 +56,7 @@ private val MenuToggleOn = Color(0xFF2F6BE8)
 fun MenuScreen(
     onBack: () -> Unit,
     onNotifications: () -> Unit,
+    onLogout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // 아직 저장소와 연결되지 않은 화면 전용 상태.
@@ -103,6 +104,12 @@ fun MenuScreen(
                 MenuLinkRow(stringResource(R.string.menu_customer_support)) { /* TODO: 고객지원 */ }
                 MenuRowDivider()
                 MenuLinkRow(stringResource(R.string.menu_service_guide)) { /* TODO: 서비스 안내 */ }
+            }
+
+            // 서버 로그아웃과 저장된 서버 토큰 삭제. 전송 대기 중인 검사 원본은 지우지 않는다.
+            Spacer(Modifier.height(22.dp))
+            MenuCard {
+                MenuLinkRow(stringResource(R.string.menu_logout), onClick = onLogout)
             }
 
             Spacer(Modifier.height(40.dp))

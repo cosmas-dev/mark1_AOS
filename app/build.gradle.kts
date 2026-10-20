@@ -101,9 +101,36 @@ val localProperties = Properties().apply {
 val openCvDir = localProperties.getProperty("OpenCV_DIR")
     ?: error("OpenCV_DIR is not set in local.properties")
 
+// '의사 찾기' 화면에 내장 네이버 지도를 띄우기 위한 키들.
+// - NCP_KEY_ID: NAVER Cloud Platform 콘솔 > Maps > Application 에서 발급 (지도 타일 인증).
+//   (현재 위치 근처 지역명은 NCP Reverse Geocoding 대신 안드로이드 내장 Geocoder를 쓰므로
+//   별도 Client Secret은 필요 없다)
+// - NAVER_SEARCH_CLIENT_ID / _SECRET: NCP 콘솔 > Application Service > 'NAVER API HUB'에서
+//   발급 (주변 병원 텍스트 검색용 — 위 NCP Maps Application과는 별개로 새로 등록해야 함)
+val ncpKeyId = localProperties.getProperty("NCP_KEY_ID") ?: ""
+val naverSearchClientId = localProperties.getProperty("NAVER_SEARCH_CLIENT_ID") ?: ""
+val naverSearchClientSecret = localProperties.getProperty("NAVER_SEARCH_CLIENT_SECRET") ?: ""
+// 검사 데이터를 올릴 서버(Worker) 주소. local.properties 의 SYNC_BASE_URL 로 지정한다(도메인까지만, 예: https://d-free.cosmasbio.co).
+// 비어 있으면 앱의 기본값(옛 시연 서버)을 쓴다. 시험·운영 주소를 코드 수정 없이 바꿔 끼울 때 사용한다.
+val syncBaseUrl = localProperties.getProperty("SYNC_BASE_URL")?.trim() ?: ""
+// [개발 빌드 전용] 앱 로그인 계정을 서버가 모르는 경우 이 계정으로 대신 전송한다(검사 결과가 항상 대시보드에 올라오게 하는 시험용 장치).
+// local.properties 의 ADMIN_ID / ADMIN_PW 를 debug 빌드의 BuildConfig 에만 넣는다. release 빌드에는 항상 빈 값이다.
+// 주의: debug APK 를 풀면 이 값이 보이므로 APK 를 외부에 배포하지 않는다.
+fun javaStringLiteral(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+val syncFallbackId = localProperties.getProperty("ADMIN_ID")?.trim() ?: ""
+val syncFallbackPassword = localProperties.getProperty("ADMIN_PW") ?: ""
+if (ncpKeyId.isBlank() || naverSearchClientId.isBlank() || naverSearchClientSecret.isBlank()) {
+    logger.warn("NCP_KEY_ID / NAVER_SEARCH_CLIENT_ID / NAVER_SEARCH_CLIENT_SECRET is not fully set in local.properties — the embedded Naver Map screen will not work fully until all three are added.")
+}
+
 android {
     namespace = "com.cosmasbio.mark1"
     compileSdk = 36
+
+    // JVM 단위 테스트에서 android.util.Log 같은 안드로이드 API 호출이 예외 대신 기본값을 돌려주게 한다.
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 
     defaultConfig {
         applicationId = "com.cosmasbio.mark1"
@@ -113,6 +140,13 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        manifestPlaceholders["NCP_KEY_ID"] = ncpKeyId
+        buildConfigField("String", "NAVER_SEARCH_CLIENT_ID", "\"$naverSearchClientId\"")
+        buildConfigField("String", "SYNC_BASE_URL", "\"$syncBaseUrl\"")
+        buildConfigField("String", "SYNC_FALLBACK_ID", "\"\"")
+        buildConfigField("String", "SYNC_FALLBACK_PASSWORD", "\"\"")
+        buildConfigField("String", "NAVER_SEARCH_CLIENT_SECRET", "\"$naverSearchClientSecret\"")
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -132,6 +166,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // 개발 빌드에서만 대체 전송 계정을 넣는다(위 주석 참고).
+            buildConfigField("String", "SYNC_FALLBACK_ID", javaStringLiteral(syncFallbackId))
+            buildConfigField("String", "SYNC_FALLBACK_PASSWORD", javaStringLiteral(syncFallbackPassword))
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
@@ -152,6 +191,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -167,6 +207,7 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.graphics.path)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
@@ -184,7 +225,15 @@ dependencies {
     implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.serialization.json)
 
+    // '의사 찾기' 화면의 내장 네이버 지도 + 주변 병원 위치
+    implementation(libs.play.services.location)
+    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.naver.map.sdk)
+    implementation(libs.naver.map.compose)
+
     testImplementation(libs.junit)
+    // 전송 로직을 실제 HTTP 로 검증하는 모의 서버(upload_id · 재시도 · 오류 코드별 처리 테스트)
+    testImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

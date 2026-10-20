@@ -346,7 +346,7 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
                 delay(100)
                 sendCommandWithoutResponse("B001", "CAM_CTRL", 1)
                 delay(2000)
-                sendCommandWithoutResponse("B001", "IMG_TRANS", 1)
+                sendCommandWithoutResponse("B001", "IMG_TRANS_CROP", 1)
                 Log.d(TAG, "IMG_TRANS sent; waiting for 8-byte frame header")
 
                 var imageBytes: ByteArray? = null

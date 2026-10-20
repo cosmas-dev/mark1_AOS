@@ -25,6 +25,14 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.Icon
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -51,6 +59,8 @@ data class DiagnosisProfile(
     val diagnosisType: String,
     val diagnosisItems: String,
     val isNew: Boolean = true,
+    // 저장된 대상자의 id. 목록에서 고르면 촬영이 이 사람에 연결되고, "..."에서 수정하면 이 레코드가 갱신된다.
+    val personId: String? = null,
     // 서버(persons 테이블)로 함께 전송되는 대상자 정보.
     // 비워두면 이름만 저장되므로 목록에서 선택한 검사도 반드시 채워서 넘긴다.
     val dateOfBirth: String = "",
@@ -64,45 +74,14 @@ private val DiagnoseBottom = Color(0xFFC5D1D9)
 private val DiagnoseText = Color(0xFF202326)
 private val DiagnoseMutedText = Color(0xFF555A5E)
 
-private val sampleProfiles = listOf(
-//    DiagnosisProfile("2025-01-23", "Arlene", "Multi-Panel Drug Test", "THC, FYL"),
-//    DiagnosisProfile("2025-01-23", "Darrell", "Multi-Panel Drug Test", "THC, FYL"),
-//    DiagnosisProfile("2025-01-23", "Eduardo", "Multi-Panel Drug Test", "THC, FYL"),
-//    DiagnosisProfile("2025-01-23", "Arthur", "Multi-Panel Drug Test", "THC, FYL"),
-//    DiagnosisProfile("2025-01-23", "Marlene", "Multi-Panel Drug Test", "THC, FYL"),
-    DiagnosisProfile(
-        "2026-08-23", "박경찰", "Multi-Panel Drug Test", "THC, FYL",
-        dateOfBirth = "1988-03-14", email = "park@police.go.kr",
-        phoneNumber = "010-2841-7702", organization = "경찰청 마약수사대",
-    ),
-    DiagnosisProfile(
-        "2026-08-23", "김경감", "Multi-Panel Drug Test", "THC, FYL",
-        dateOfBirth = "1979-11-02", email = "kim@police.go.kr",
-        phoneNumber = "010-3315-8890", organization = "경찰청 강력계",
-    ),
-    DiagnosisProfile(
-        "2026-08-23", "고길동", "Multi-Panel Drug Test", "THC, FYL",
-        dateOfBirth = "1995-06-27", email = "ko@example.com",
-        phoneNumber = "010-7742-1163", organization = "서울지방경찰청",
-    ),
-    DiagnosisProfile(
-        "2026-08-23", "김철수", "Multi-Panel Drug Test", "THC, FYL",
-        dateOfBirth = "2001-01-09", email = "kimcs@example.com",
-        phoneNumber = "010-9026-4417", organization = "서울지방경찰청",
-    ),
-    DiagnosisProfile(
-        "2026-08-23", "유재석", "Multi-Panel Drug Test", "THC, FYL",
-        dateOfBirth = "1992-08-30", email = "yoo@example.com",
-        phoneNumber = "010-5518-2274", organization = "경기남부경찰청",
-    ),
-)
-
 @Composable
 fun DiagnoseScreen(
+    profiles: List<DiagnosisProfile>,
     onClose: () -> Unit,
     onProfileClick: (DiagnosisProfile) -> Unit,
     onAddClick: () -> Unit,
     onMoreClick: (DiagnosisProfile) -> Unit,
+    onDeleteClick: (DiagnosisProfile) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -150,11 +129,12 @@ fun DiagnoseScreen(
                     Spacer(Modifier.height(23.dp))
                 }
 
-                items(sampleProfiles, key = { it.name }) { profile ->
+                items(profiles, key = { it.personId ?: it.name }) { profile ->
                     DiagnosisProfileCard(
                         profile = profile,
                         onClick = { onProfileClick(profile) },
-                        onMoreClick = { onMoreClick(profile) },
+                        onEditClick = { onMoreClick(profile) },
+                        onDeleteClick = { onDeleteClick(profile) },
                     )
                 }
             }
@@ -210,8 +190,30 @@ private fun DiagnoseHeader(onClose: () -> Unit) {
 private fun DiagnosisProfileCard(
     profile: DiagnosisProfile,
     onClick: () -> Unit,
-    onMoreClick: () -> Unit,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit,
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.diagnose_delete_title)) },
+            text = { Text(stringResource(R.string.diagnose_delete_message, profile.name)) },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete = false; onDeleteClick() }) {
+                    Text(stringResource(R.string.diagnose_delete_confirm), color = Color(0xFFE5334B))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) {
+                    Text(stringResource(R.string.diagnose_delete_cancel))
+                }
+            },
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -268,20 +270,32 @@ private fun DiagnosisProfileCard(
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .size(50.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = .92f))
-                    .clickable(onClick = onMoreClick),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.MoreHoriz,
-                    contentDescription = stringResource(R.string.diagnose_more_options_content_description),
-                    tint = Color.Black,
-                    modifier = Modifier.size(27.dp),
-                )
+            Box {
+                Box(
+                    modifier = Modifier
+                        .size(50.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = .92f))
+                        .clickable { menuOpen = true },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreHoriz,
+                        contentDescription = stringResource(R.string.diagnose_more_options_content_description),
+                        tint = Color.Black,
+                        modifier = Modifier.size(27.dp),
+                    )
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.diagnose_menu_edit)) },
+                        onClick = { menuOpen = false; onEditClick() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.diagnose_menu_delete), color = Color(0xFFE5334B)) },
+                        onClick = { menuOpen = false; confirmDelete = true },
+                    )
+                }
             }
         }
 

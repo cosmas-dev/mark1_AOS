@@ -1,5 +1,7 @@
 package com.cosmasbio.mark1.ui
 
+import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -18,6 +20,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.cosmasbio.mark1.data.local.PersonListRow
 import com.cosmasbio.mark1.data.local.ReaderPreferences
 import com.cosmasbio.mark1.model.CaptureResult
 import com.cosmasbio.mark1.model.PersonInfo
@@ -31,9 +34,11 @@ import com.cosmasbio.mark1.ui.screens.GrayScaleResultScreen
 import com.cosmasbio.mark1.ui.screens.HomeScreen
 import com.cosmasbio.mark1.ui.screens.KitDetailsScreen
 import com.cosmasbio.mark1.ui.screens.InsertSampleScreen
+import com.cosmasbio.mark1.ui.screens.NearbyDoctorsScreen
 import com.cosmasbio.mark1.ui.screens.TestInfoScreen
 import com.cosmasbio.mark1.ui.screens.ConnectDeviceScreen
 import com.cosmasbio.mark1.ui.screens.DiagnoseScreen
+import com.cosmasbio.mark1.ui.screens.DiagnosisProfile
 import com.cosmasbio.mark1.ui.screens.ScanScreen
 import com.cosmasbio.mark1.ui.screens.AnalysisProgressScreen
 import com.cosmasbio.mark1.ui.screens.ReportResultScreen
@@ -54,8 +59,8 @@ fun Mark1App(
     viewModel: Mark1ViewModel = viewModel(),
 ) {
     val navController = rememberNavController()
-    // TODO: 테스트 편의상 "home"으로 바꿔둠. 로그인 플로우 확인할 땐 "intro"로 되돌릴 것.
-    val startDestination = "home"
+    // 앱은 로그인 화면(intro → login)에서 시작한다. 로그인해야 검사자(user_id)가 정해지고 서버 전송이 된다.
+    val startDestination = "intro"
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -92,8 +97,12 @@ fun Mark1App(
                 val loginState by viewModel.loginState.collectAsState()
                 val biometric = rememberBiometricLoginController()
 
+                val recentEmails by viewModel.recentEmails.collectAsState()
+
                 LoginScreen(
                     uiState = loginState,
+                    recentEmails = recentEmails,
+                    onRemoveRecentEmail = viewModel::removeRecentEmail,
                     onBack = { navController.popBackStack() },
                     onClearError = viewModel::clearLoginError,
                     onShowMessage = { message ->
@@ -197,6 +206,7 @@ fun Mark1App(
                     },
                     onChecklistClick = { navController.navigate("diagnosisManagement") },
                     onSettingsClick = { navController.navigate("products") },
+                    onRetrySync = viewModel::retrySync,
                 )
             }
 
@@ -264,6 +274,14 @@ fun Mark1App(
                 MenuScreen(
                     onBack = { navController.popBackStack() },
                     onNotifications = { navController.navigate("notifications") },
+                    onLogout = {
+                        // 서버 세션과 저장된 토큰을 지우고 로그인 화면으로 돌아간다.
+                        viewModel.logout {
+                            navController.navigate("login") {
+                                popUpTo(navController.graph.id) { inclusive = true }
+                            }
+                        }
+                    },
                 )
             }
 
@@ -311,7 +329,10 @@ fun Mark1App(
             }
 
             composable("diagnose") {
+                val registered by viewModel.registeredPersons.collectAsState()
+                val profiles = remember(registered) { registered.map { it.toProfile() } }
                 DiagnoseScreen(
+                    profiles = profiles,
                     onClose = { navController.popBackStack() },
                     onProfileClick = { profile ->
                         viewModel.updateDraft(
@@ -327,6 +348,7 @@ fun Mark1App(
                                 email = profile.email,
                                 phoneNumber = profile.phoneNumber,
                                 organization = profile.organization,
+                                personId = profile.personId,
                             )
                         )
                         navController.navigate("scan")
@@ -339,9 +361,10 @@ fun Mark1App(
                         )
                         navController.navigate("addDiagnosisDetails")
                     },
+                    onDeleteClick = { profile -> profile.personId?.let(viewModel::deletePerson) },
                     onMoreClick = { profile ->
                         viewModel.setEditTarget(
-                            personId = null,
+                            personId = profile.personId,
                             captureId = null,
                             info = PersonInfo(
                                 name = profile.name,
@@ -360,16 +383,20 @@ fun Mark1App(
                 AddDiagnosisDetailsScreen(
                     onClose = { navController.popBackStack() },
                     onRegister = { details ->
-                        viewModel.updatePersonInfo(
-                            PersonInfo(
-                                name = details.name,
-                                dateOfBirth = details.dateOfBirth,
-                                email = details.email,
-                                phoneNumber = details.phoneNumber,
-                                organization = details.company,
+                        scope.launch {
+                            // 등록한 사람은 바로 저장해서 대상자 목록에 남는다.
+                            viewModel.registerPerson(
+                                PersonInfo(
+                                    name = details.name,
+                                    dateOfBirth = details.dateOfBirth,
+                                    email = details.email,
+                                    phoneNumber = details.phoneNumber,
+                                    organization = details.company,
+                                )
                             )
-                        )
-                        navController.navigate("insertSample")
+                            // 등록이 끝나면 대상자 선택 화면으로 돌아가 방금 등록한 사람이 목록에 보이게 한다.
+                            navController.popBackStack()
+                        }
                     },
                 )
             }
@@ -480,16 +507,43 @@ fun Mark1App(
                     uiState.draft.name
                 }
 
+                // 방금 끝낸 검사의 결과에서 뒤로가기·취소(시스템 뒤로가기 포함)는 홈으로 간다.
+                // 진단 리포트에서 과거 기록을 열어 본 경우(captureId 있음)에는 목록으로 돌아간다.
+                val leaveResult: () -> Unit = {
+                    if (captureId == null) {
+                        navController.navigate("home") {
+                            popUpTo("home") { inclusive = false }
+                        }
+                    } else {
+                        navController.popBackStack()
+                    }
+                }
+                BackHandler(onBack = leaveResult)
+
                 ReportResultScreen(
                     profileName = profileName,
                     captureResult = captureResult,
                     onSaveAndAct = { navController.navigate("postTestAction") },
-                    onBack = { navController.popBackStack() },
+                    onBack = leaveResult,
                     onRestart = {
                         navController.navigate("diagnose") {
                             popUpTo("diagnose") { inclusive = true }
                         }
                     },
+                    onFindDoctor = { query ->
+                        navController.navigate("nearbyDoctors?query=${Uri.encode(query)}")
+                    },
+                )
+            }
+
+            composable(
+                route = "nearbyDoctors?query={query}",
+                arguments = listOf(navArgument("query") { type = NavType.StringType; defaultValue = "" }),
+            ) { backStackEntry ->
+                val query = backStackEntry.arguments?.getString("query").orEmpty()
+                NearbyDoctorsScreen(
+                    query = query,
+                    onBack = { navController.popBackStack() },
                 )
             }
 
@@ -518,7 +572,13 @@ fun Mark1App(
                             popUpTo("diagnose") { inclusive = true }
                         }
                     },
-                    onViewRecords = { /* TODO: 검사 기록 목록 화면 */ },
+                    onViewRecords = {
+                        // 검사 흐름 화면을 모두 닫고 홈 아래에 진단 리포트(하단 메뉴의 진단 리포트)만 남긴다.
+                        navController.navigate("diagnosisReport") {
+                            popUpTo("home") { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
                 )
             }
 
@@ -566,6 +626,20 @@ fun Mark1App(
 }
 
 /** 검사 기록 ID. 예: TS-2026-0823-0007 */
+/** 저장된 대상자를 대상자 선택 화면의 카드로 바꾼다. 아직 검사한 적 없는 사람에게는 N 표시가 붙는다. */
+private fun PersonListRow.toProfile() = DiagnosisProfile(
+    date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(person.createdAt)),
+    name = person.name,
+    diagnosisType = "Multi-Panel Drug Test",
+    diagnosisItems = "THC, FYL",
+    isNew = captureCount == 0,
+    personId = person.personId,
+    dateOfBirth = person.dateOfBirth,
+    email = person.email,
+    phoneNumber = person.phoneNumber,
+    organization = person.organization,
+)
+
 private fun newExamRecordId(): String {
     val today = java.time.LocalDate.now()
     val sequence = kotlin.random.Random.nextInt(1, 10_000)

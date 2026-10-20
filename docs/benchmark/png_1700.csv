@@ -1,0 +1,11 @@
+bench/strip_1700.png,1,30,S1 imread(JPEG decode),14.731,14.745,14.045,15.210,15.119
+bench/strip_1700.png,1,30,S2 cvtColor BGR->GRAY,0.433,0.429,0.378,0.521,0.518
+bench/strip_1700.png,1,30,S3 convertTo CV_64F (full frame),0.256,0.255,0.225,0.310,0.281
+bench/strip_1700.png,1,30,S4 detectStripWindow (thresh+morph+contours),3.152,3.124,2.811,3.494,3.457
+bench/strip_1700.png,1,30,S5 ROI crop+split+channel math (64F),2.898,2.729,2.514,4.138,4.030
+bench/strip_1700.png,1,30,S6 1D profile extraction,0.410,0.379,0.361,1.019,0.547
+bench/strip_1700.png,1,30,S7 analyzeChannel x4 (median/SG/peaks),1.382,1.376,1.309,1.462,1.461
+bench/strip_1700.png,1,30,S8 JSON serialize + file write,0.132,0.128,0.105,0.174,0.170
+bench/strip_1700.png,1,30,TOTAL(staged),23.395,23.389,22.194,25.006,24.807
+bench/strip_1700.png,1,30,TOTAL(e2e analyze),24.117,23.936,22.914,27.625,25.220
+bench/strip_1700.png,1,30,peak_rss_MB,372.5,372.5,372.5,372.5,372.5

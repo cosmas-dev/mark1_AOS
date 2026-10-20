@@ -1,0 +1,12 @@
+{
+    "note": "synthetic bytes (PNG 시그니처로 시작하지만 실제 이미지가 아님)",
+    "method": "POST",
+    "path": "/api/v1/captures/22222222-2222-4222-8222-222222222222/image",
+    "header_X-Upload-Id": "9b36bf4b-3909-457d-ac55-22b760198a9d",
+    "multipart_part_name": "file",
+    "part_filename": "22222222-2222-4222-8222-222222222222.png",
+    "part_content_type": "image/png",
+    "part_size_bytes": 2056,
+    "sha256_of_original_bytes": "a680e802f9811d6a316ed1cef48281108372c7b6435f664c79972cadb7d0b196",
+    "resized_or_recompressed": false
+}

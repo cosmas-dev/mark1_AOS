@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -41,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -72,10 +74,13 @@ fun LoginScreen(
     onClearError: () -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
+    recentEmails: List<String> = emptyList(),
+    onRemoveRecentEmail: (String) -> Unit = {},
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var saveBiometric by rememberSaveable { mutableStateOf(false) }
+    var emailFocused by remember { mutableStateOf(false) }
 
     val biometric = rememberBiometricLoginController()
     val emailValid = remember(email) { isValidEmail(email) }
@@ -112,6 +117,11 @@ fun LoginScreen(
                     if (uiState.error != null) onClearError()
                 },
                 keyboardType = KeyboardType.Email,
+                onFocusChange = { emailFocused = it },
+                onClear = {
+                    email = ""
+                    if (uiState.error != null) onClearError()
+                },
                 trailing = {
                     if (emailValid) {
                         Icon(
@@ -124,6 +134,24 @@ fun LoginScreen(
                 },
             )
 
+            // 이메일 칸을 누르면 이 기기에서 로그인했던 이메일을 보여준다(입력하면 일치하는 것만).
+            val suggestions = remember(recentEmails, email) {
+                recentEmails.filter { it.contains(email, ignoreCase = true) && !it.equals(email, ignoreCase = true) }
+            }
+            if (emailFocused && suggestions.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                RecentEmailList(
+                    emails = suggestions,
+                    onPick = {
+                        email = it
+                        if (uiState.error != null) onClearError()
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                    },
+                    onRemove = onRemoveRecentEmail,
+                )
+            }
+
             Spacer(Modifier.height(18.dp))
 
             LoginField(
@@ -135,6 +163,10 @@ fun LoginScreen(
                 },
                 keyboardType = KeyboardType.Password,
                 masked = true,
+                onClear = {
+                    password = ""
+                    if (uiState.error != null) onClearError()
+                },
             )
 
             if (uiState.error != null) {
@@ -225,6 +257,54 @@ private fun LoginHeader(onBack: () -> Unit) {
     }
 }
 
+/** 이 기기에서 로그인했던 이메일 목록. 항목을 누르면 입력되고, X 를 누르면 목록에서 지운다. */
+@Composable
+private fun RecentEmailList(
+    emails: List<String>,
+    onPick: (String) -> Unit,
+    onRemove: (String) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.White)
+            .border(1.dp, LoginFieldBorder, RoundedCornerShape(12.dp)),
+    ) {
+        emails.forEach { saved ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clickable { onPick(saved) }
+                    .padding(start = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = saved,
+                    modifier = Modifier.weight(1f),
+                    color = LoginInk,
+                    fontSize = 15.sp,
+                    maxLines = 1,
+                )
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clickable { onRemove(saved) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.login_recent_email_remove_desc),
+                        tint = LoginLabel,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun LoginField(
     label: String,
@@ -232,6 +312,8 @@ private fun LoginField(
     onValueChange: (String) -> Unit,
     keyboardType: KeyboardType,
     masked: Boolean = false,
+    onFocusChange: ((Boolean) -> Unit)? = null,
+    onClear: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Column {
@@ -250,7 +332,9 @@ private fun LoginField(
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .onFocusChanged { onFocusChange?.invoke(it.isFocused) },
                 textStyle = TextStyle(color = LoginInk, fontSize = 16.sp),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
@@ -264,6 +348,24 @@ private fun LoginField(
             if (trailing != null) {
                 Spacer(Modifier.width(8.dp))
                 trailing()
+            }
+            // 입력된 내용이 있으면 한 번에 지울 수 있는 X 버튼.
+            if (onClear != null && value.isNotEmpty()) {
+                Spacer(Modifier.width(4.dp))
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onClear),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.login_clear_field_desc),
+                        tint = LoginLabel,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
         }
     }

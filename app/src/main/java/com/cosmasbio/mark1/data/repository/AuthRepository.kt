@@ -9,7 +9,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 sealed interface LoginResult {
-    data class Success(val accountId: String, val displayName: String) : LoginResult
+    data class Success(
+        val accountId: String,
+        val displayName: String,
+        /** 서버 로그인에 쓰는 계정 ID(정규화된 이메일). */
+        val userId: String,
+    ) : LoginResult
     data object InvalidCredentials : LoginResult
 }
 
@@ -64,7 +69,38 @@ class AuthRepository(private val db: Mark1Database) {
         if (!matched) return@withContext LoginResult.InvalidCredentials
 
         db.accountDao().updateLastLogin(account.accountId, System.currentTimeMillis())
-        LoginResult.Success(account.accountId, account.displayName)
+        LoginResult.Success(account.accountId, account.displayName, normalizedEmail)
+    }
+
+    /**
+     * 서버가 로그인을 인정한 계정을 앱 계정으로 등록한다(이미 있으면 비밀번호 해시를 서버 값에 맞춘다).
+     * 이후 같은 계정은 오프라인에서도 앱 로그인이 된다. 비밀번호는 해시로만 보관한다.
+     */
+    suspend fun upsertServerAccount(userId: String, password: String): LoginResult.Success = withContext(Dispatchers.IO) {
+        val normalized = userId.trim().lowercase(Locale.ROOT)
+        val salt = PasswordHasher.newSalt()
+        val hash = PasswordHasher.hash(password, salt)
+        val now = System.currentTimeMillis()
+        val existing = db.accountDao().findByEmail(normalized)
+        if (existing != null) {
+            db.accountDao().updatePassword(existing.accountId, hash, salt, PasswordHasher.DEFAULT_ITERATIONS, now)
+            return@withContext LoginResult.Success(existing.accountId, existing.displayName, normalized)
+        }
+        val displayName = normalized.substringBefore('@')
+        val accountId = UUID.randomUUID().toString()
+        db.accountDao().insert(
+            AccountEntity(
+                accountId = accountId,
+                email = normalized,
+                displayName = displayName,
+                passwordHash = hash,
+                passwordSalt = salt,
+                passwordIterations = PasswordHasher.DEFAULT_ITERATIONS,
+                createdAt = now,
+                lastLoginAt = now,
+            )
+        )
+        LoginResult.Success(accountId, displayName, normalized)
     }
 
     private companion object {

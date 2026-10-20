@@ -16,6 +16,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // 네이버 지도 SDK 배포 저장소 ('의사 찾기' 화면의 내장 지도용)
+        maven { url = uri("https://repository.map.naver.com/archive/maven") }
     }
 }
 

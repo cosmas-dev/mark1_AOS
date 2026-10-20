@@ -51,6 +51,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cosmasbio.mark1.R
+import com.cosmasbio.mark1.data.local.SyncStatus
 import com.cosmasbio.mark1.model.ExamHistoryRow
 import java.time.Instant
 import java.time.LocalDate
@@ -111,8 +113,11 @@ fun DiagnosisReportScreen(
     onHomeClick: () -> Unit,
     onChecklistClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onRetrySync: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    // 홈 화면과 동일한 비율로 하단 내비게이션 크기를 맞추기 위한 값 (디자인 기준 360dp).
+    val scale = LocalConfiguration.current.screenWidthDp.dp / 360.dp
     var selectedPeriod by remember { mutableStateOf(ReportPeriod.Day) }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
     var didAutoJumpToLatest by remember { mutableStateOf(false) }
@@ -200,7 +205,12 @@ fun DiagnosisReportScreen(
             ) {
                 Spacer(Modifier.height(18.dp))
                 visibleRows.forEach { row ->
-                    ReportCard(row = row, onClick = { onItemClick(row) }, onMoreClick = { onMoreClick(row) })
+                    ReportCard(
+                        row = row,
+                        onClick = { onItemClick(row) },
+                        onMoreClick = { onMoreClick(row) },
+                        onRetrySync = { onRetrySync(row.captureId) },
+                    )
                     Spacer(Modifier.height(14.dp))
                 }
                 Spacer(Modifier.height(10.dp))
@@ -208,13 +218,16 @@ fun DiagnosisReportScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        Box(Modifier.padding(horizontal = 18.dp)) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             BottomNavigation(
                 onHomeClick = onHomeClick,
                 onChecklistClick = onChecklistClick,
                 onDocumentClick = {},
                 onSettingsClick = onSettingsClick,
                 selected = BottomNavKey.Document,
+                scale = scale,
+                // 홈 화면과 동일하게 좌우 여백 20dp씩(화면 폭 360dp 기준 320dp)으로 맞춘다.
+                modifier = Modifier.width(320.dp * scale),
             )
         }
         Spacer(Modifier.height(10.dp))
@@ -491,7 +504,7 @@ private fun ReportEmptyState(modifier: Modifier = Modifier, onAddClick: () -> Un
 }
 
 @Composable
-private fun ReportCard(row: ExamHistoryRow, onClick: () -> Unit, onMoreClick: () -> Unit) {
+private fun ReportCard(row: ExamHistoryRow, onClick: () -> Unit, onMoreClick: () -> Unit, onRetrySync: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -569,6 +582,42 @@ private fun ReportCard(row: ExamHistoryRow, onClick: () -> Unit, onMoreClick: ()
         ReportDetailRow(label = stringResource(R.string.diag_report_type_label), value = row.diagnosisType.ifBlank { "-" })
         Spacer(Modifier.height(8.dp))
         ReportDetailRow(label = stringResource(R.string.diag_report_items_label), value = row.diagnosisItems.ifBlank { "-" })
+        Spacer(Modifier.height(8.dp))
+        SyncStatusRow(row.syncStatus, row.interpretationStatus, onRetry = onRetrySync)
+    }
+}
+
+/** 서버 전송 상태 한 줄. 서버의 "전송 완료"는 한 묶음 접수 완료이며 판독이나 웹 등록 완료가 아니다. */
+@Composable
+private fun SyncStatusRow(status: SyncStatus, interpretationStatus: String?, onRetry: () -> Unit) {
+    val (labelRes, color) = when (status) {
+        SyncStatus.LOCAL, SyncStatus.UPLOAD_PENDING -> R.string.sync_status_pending to ReportSubText
+        SyncStatus.UPLOADING -> R.string.sync_status_uploading to ReportSubText
+        SyncStatus.FAILED -> R.string.sync_status_retrying to Color(0xFFE08A00)
+        SyncStatus.ACTION_REQUIRED -> R.string.sync_status_action_required to Color(0xFFE64E4E)
+        SyncStatus.REVIEW_RECEIVED -> R.string.sync_status_review to Color(0xFF3D6BFF)
+        SyncStatus.CONFLICT -> R.string.sync_status_conflict to Color(0xFFE64E4E)
+        // "전송 완료"는 서버가 한 묶음을 접수했다는 뜻이다. 판독(검사 판정)이 끝났는지는 서버의 판독 상태로 따로 보여준다.
+        SyncStatus.SYNCED -> when {
+            interpretationStatus == null -> R.string.sync_status_done to Color(0xFF22B455)
+            interpretationStatus.equals("uninterpreted", ignoreCase = true) -> R.string.sync_status_done_uninterpreted to Color(0xFF22B455)
+            else -> R.string.sync_status_done_interpreted to Color(0xFF22B455)
+        }
+    }
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.sync_status_label), color = ReportInk, fontSize = 17.sp)
+        Spacer(Modifier.weight(1f))
+        Text(text = stringResource(labelRes), color = color, fontSize = 17.sp, textAlign = TextAlign.End)
+        // 사용자 조치가 필요해 멈춘 건은 같은 묶음으로 다시 시도할 수 있다.
+        if (status == SyncStatus.ACTION_REQUIRED) {
+            Spacer(Modifier.size(10.dp))
+            Text(
+                text = stringResource(R.string.sync_status_retry),
+                color = Color(0xFF3D6BFF),
+                fontSize = 17.sp,
+                modifier = Modifier.clickable(onClick = onRetry),
+            )
+        }
     }
 }
 

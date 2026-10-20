@@ -150,4 +150,8 @@ data class ExamHistoryRow(
     val diagnosisItems: String,
     val capturedAt: Long,
     val positive: Boolean,
+    /** 서버 전송 상태. 검사 목록에 "전송 대기 / 전송 완료 / 조치 필요" 등으로 보여준다. */
+    val syncStatus: com.cosmasbio.mark1.data.local.SyncStatus,
+    /** 서버의 판독 상태(예: `uninterpreted`). null 이면 서버가 알려준 적 없음(이전 버전에서 올린 건 등). */
+    val interpretationStatus: String?,
 )

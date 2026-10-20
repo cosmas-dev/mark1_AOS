@@ -72,6 +72,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 private val HomeTop = Color(0xFFE8F0F5)
 private val HomeBottom = Color(0xFFC5D1D9)
 private val MutedText = Color(0xFF858A8E)
+// 하단 내비게이션에서 선택된 탭 뒤에 깔리는 배경색.
+// 맥 디지털 컬러 측정기로 디자인 목업을 직접 찍은 값: R180 G191 B198.
+private val SelectedNavBg = Color(0xFFB4BFC6)
 
 @Composable
 fun HomeScreen(
@@ -194,8 +197,9 @@ fun HomeScreen(
                     onSettingsLongClick = { showSettingsDialog = true },
                     selected = BottomNavKey.Home,
                     scale = scale,
-                    // Figma 실측값: 하단 내비게이션(Frame 2085668332) 너비 314dp(좌우 여백 23dp씩).
-                    modifier = Modifier.width(314.dp * scale),
+                    // 좌우 여백 20dp씩. 이 Column 자체가 이미 18dp*scale 패딩을 갖고 있어서,
+                    // 실제 화면 기준 정확히 20dp 여백이 되도록 320dp(=360-40)로 계산한다.
+                    modifier = Modifier.width(320.dp * scale),
                 )
             }
 
@@ -632,6 +636,7 @@ internal fun BottomNavItem(
              .width(76.dp * scale)
              .height(60.dp * scale)
             .clip(RoundedCornerShape(44.dp * scale))
+            .background(if (selected) SelectedNavBg else Color.Transparent)
             .then(
                 if (onLongClick != null) {
                     Modifier.pointerInput(onClick, onLongClick) {

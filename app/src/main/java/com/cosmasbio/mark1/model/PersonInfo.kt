@@ -12,6 +12,8 @@ data class PersonInfo(
     val email: String = "",
     val phoneNumber: String = "",
     val organization: String = "",
+    // 이미 저장된 대상자를 골랐다면 그 레코드의 id. 있으면 촬영을 새 사람으로 만들지 않고 이 사람에 연결한다.
+    val personId: String? = null,
 ) {
     val isEmpty: Boolean
         get() = name.isBlank()

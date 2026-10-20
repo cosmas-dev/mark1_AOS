@@ -34,3 +34,10 @@ target_link_libraries(
     ${log-lib}
     ${jnigraphics-lib}
 )
+
+# 16KB 메모리 페이지 기기(Android 15+)에서 로드되도록 LOAD 세그먼트를 16KB로 정렬한다.
+target_link_options(
+    ivd_analyzer
+    PRIVATE
+        -Wl,-z,max-page-size=16384
+)

@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -72,6 +73,9 @@ fun ProductsScreen(
     modifier: Modifier = Modifier,
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(ProductsTab.Reader) }
+
+    // 홈 화면과 동일한 비율로 하단 내비게이션 크기를 맞추기 위한 값 (디자인 기준 360dp).
+    val scale = LocalConfiguration.current.screenWidthDp.dp / 360.dp
 
     Column(
         modifier = modifier
@@ -126,13 +130,16 @@ fun ProductsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        Box(Modifier.padding(horizontal = 18.dp)) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             BottomNavigation(
                 onHomeClick = onBackToHome,
                 onChecklistClick = onOpenDiagnosisManagement,
                 onDocumentClick = onOpenDiagnosisReport,
                 onSettingsClick = {},
                 selected = BottomNavKey.Settings,
+                scale = scale,
+                // 홈 화면과 동일하게 좌우 여백 20dp씩(화면 폭 360dp 기준 320dp)으로 맞춘다.
+                modifier = Modifier.width(320.dp * scale),
             )
         }
         Spacer(Modifier.height(10.dp))

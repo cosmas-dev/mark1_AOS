@@ -1,0 +1,19 @@
+{
+    "note": "앱이 정상으로 해석하는 응답 예시(synthetic). 모르는 필드·빈 본문·result:null 도 허용한다.",
+    "example_200_flat": {
+        "capture_id": "22222222-2222-4222-8222-222222222222",
+        "sync_status": "PENDING"
+    },
+    "example_200_uninterpreted": {
+        "result": null,
+        "interpretation_status": "uninterpreted"
+    },
+    "example_202_review": {
+        "review_required": true
+    },
+    "example_error_envelope": {
+        "error": {
+            "message": "..."
+        }
+    }
+}

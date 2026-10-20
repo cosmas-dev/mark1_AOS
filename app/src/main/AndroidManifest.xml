@@ -37,6 +37,13 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Mark1_native">
+        <!-- '의사 찾기' 화면의 내장 네이버 지도용 Client ID(NCP Key Id).
+             local.properties의 NCP_KEY_ID 값이 build.gradle.kts의 manifestPlaceholders로
+             여기 치환된다. NAVER Cloud Platform 콘솔 > Maps > Application 에서 발급받는다. -->
+        <meta-data
+            android:name="com.naver.maps.map.NCP_KEY_ID"
+            android:value="${NCP_KEY_ID}" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

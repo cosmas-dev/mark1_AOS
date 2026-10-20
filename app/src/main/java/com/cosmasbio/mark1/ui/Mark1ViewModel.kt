@@ -6,11 +6,19 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import android.net.Network
 import com.cosmasbio.mark1.analyzer.IvdAnalyzerRepository
+import com.cosmasbio.mark1.data.auth.LoginHistoryStore
+import com.cosmasbio.mark1.data.auth.ServerCredentialStore
+import com.cosmasbio.mark1.data.remote.SyncConfig
+import com.cosmasbio.mark1.data.remote.TokenResponseDto
+import com.cosmasbio.mark1.data.sync.ServerAuthSession
+import com.cosmasbio.mark1.data.sync.ServerHttpException
+import com.cosmasbio.mark1.data.sync.serverLogin
 import com.cosmasbio.mark1.data.device.CosmasWifiConnector
 import com.cosmasbio.mark1.data.device.Mark1DeviceManager
 import com.cosmasbio.mark1.data.local.Mark1Database
 import com.cosmasbio.mark1.data.local.ReaderPreferences
 import com.cosmasbio.mark1.data.repository.AuthRepository
+import com.cosmasbio.mark1.data.local.PersonListRow
 import com.cosmasbio.mark1.data.repository.ExamRepository
 import com.cosmasbio.mark1.data.repository.LoginResult
 import com.cosmasbio.mark1.data.sync.SyncWorker
@@ -50,6 +58,8 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
     private val database = Mark1Database.getInstance(application.applicationContext)
     private val examRepository = ExamRepository(database)
     private val authRepository = AuthRepository(database)
+    private val serverCredentialStore = ServerCredentialStore(application.applicationContext)
+    private val loginHistory = LoginHistoryStore(application.applicationContext)
 
     private val loading = MutableStateFlow(true)
     private val draft = MutableStateFlow(TestDraft())
@@ -69,6 +79,10 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
     val events = _events.asSharedFlow()
     val captureResults = _captureResults.asSharedFlow()
     val loginState: StateFlow<LoginUiState> = _loginState.asStateFlow()
+
+    /** 이 기기에서 로그인했던 이메일(최근 순). 로그인 화면의 이메일 입력칸에서 고를 수 있다. */
+    private val _recentEmails = MutableStateFlow(loginHistory.recent())
+    val recentEmails: StateFlow<List<String>> = _recentEmails.asStateFlow()
     val editTarget: StateFlow<PersonEditTarget?> = _editTarget.asStateFlow()
 
     val uiState: StateFlow<AppUiState> =
@@ -91,6 +105,14 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
             initialValue = AppUiState()
         )
 
+    /** 사용자가 등록한 대상자 목록. 대상자 선택 화면이 이 값을 그대로 보여준다. */
+    val registeredPersons: StateFlow<List<PersonListRow>> = examRepository.observePersons()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
     val examHistory: StateFlow<List<ExamHistoryRow>> = examRepository.examHistory()
         .stateIn(
             scope = viewModelScope,
@@ -108,6 +130,12 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
                 loading.value = false
             }
         }
+        // 앱을 열 때마다 대기·일시 오류로 남은 전송을 이어서 보낸다(인터넷이 없으면 연결될 때까지 대기).
+        SyncWorker.enqueue(application)
+    }
+
+    fun removeRecentEmail(email: String) {
+        _recentEmails.value = loginHistory.remove(email)
     }
 
     fun login(email: String, password: String, onSuccess: () -> Unit) {
@@ -115,17 +143,46 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
 
         _loginState.value = LoginUiState(submitting = true)
         viewModelScope.launch {
-            val result = runCatching { authRepository.login(email, password) }
+            val app = getApplication<Application>()
+            var result: LoginResult = runCatching { authRepository.login(email, password) }
                 .getOrElse { error ->
                     Log.e("Mark1ViewModel", "로그인 처리 실패", error)
-                    _loginState.value = LoginUiState(
-                        error = getApplication<Application>().getString(R.string.vm_login_generic_error)
-                    )
+                    _loginState.value = LoginUiState(error = app.getString(R.string.vm_login_generic_error))
                     return@launch
                 }
 
+            // 앱에 없는 계정이면 서버에 로그인해 본다. 서버가 인정하면 앱 계정으로 등록해 들어간다(검사자 = 서버 계정).
+            var serverTokens: TokenResponseDto? = null
+            if (result is LoginResult.InvalidCredentials) {
+                val userId = email.trim().lowercase(java.util.Locale.ROOT)
+                try {
+                    serverTokens = serverLogin(SyncConfig.serverUrl(app), userId, password)
+                    result = authRepository.upsertServerAccount(userId, password)
+                } catch (e: ServerHttpException) {
+                    // 400/401/403/422 는 계정 정보가 틀린 것이고, 그 밖의 서버 오류(429·5xx)는 일시 문제로 안내한다.
+                    if (e.code !in listOf(400, 401, 403, 422)) {
+                        Log.w("Mark1ViewModel", "서버 로그인 확인 실패(HTTP ${e.code})")
+                        _loginState.value = LoginUiState(error = app.getString(R.string.vm_login_generic_error))
+                        return@launch
+                    }
+                } catch (e: java.io.IOException) {
+                    Log.w("Mark1ViewModel", "서버 로그인 확인 실패(네트워크)", e)
+                    _loginState.value = LoginUiState(error = app.getString(R.string.vm_login_generic_error))
+                    return@launch
+                }
+            }
+
             when (result) {
                 is LoginResult.Success -> {
+                    // 서버 전송에도 이 계정(user_id)으로 로그인한다. 보류 중인 검사가 있으면 바로 전송 예약.
+                    if (serverCredentialStore.save(result.userId, password)) {
+                        // 서버 로그인으로 들어온 경우 받은 토큰을 바로 저장해, 전송 때 다시 로그인하지 않게 한다.
+                        serverTokens?.let {
+                            serverCredentialStore.saveTokens(result.userId, it.accessToken, it.refreshToken, it.expiresIn)
+                        }
+                        SyncWorker.enqueue(getApplication())
+                    }
+                    _recentEmails.value = loginHistory.record(result.userId)
                     _loginState.value = LoginUiState()
                     onSuccess()
                 }
@@ -137,6 +194,33 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
                         )
                 }
             }
+        }
+    }
+
+    /** 조치 필요로 멈춘 검사를 다시 전송 대기로 돌리고 전송을 예약한다. */
+    fun retrySync(captureId: String) {
+        viewModelScope.launch {
+            if (examRepository.retryActionRequired(captureId)) {
+                SyncWorker.enqueue(getApplication())
+            }
+        }
+    }
+
+    /**
+     * 로그아웃: 서버 세션을 끝내고(실패해도 계속) 저장된 서버 로그인 정보·토큰을 지운다.
+     * 전송하지 못한 검사 원본과 대기 상태는 그대로 남아, 그 계정이 다시 로그인하면 이어서 전송된다.
+     */
+    fun logout(onDone: () -> Unit) {
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val credential = serverCredentialStore.load()
+            if (credential != null) {
+                runCatching {
+                    ServerAuthSession(SyncConfig.serverUrl(app), serverCredentialStore, credential).logout()
+                }
+            }
+            serverCredentialStore.clear()
+            onDone()
         }
     }
 
@@ -169,7 +253,8 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
                              return@launch
                          }
 
-                         _events.emit(getApplication<Application>().getString(R.string.vm_reader_connected))
+                         // 연결 성공 알림(스낵바)은 표시하지 않는다. 기기 연결 화면의 체크 애니메이션으로 충분하다.
+                         // _events.emit(getApplication<Application>().getString(R.string.vm_reader_connected))
                          onConnected()
 
                          // 장비 모델 조회는 연결 성공과 분리
@@ -331,6 +416,25 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    /** 대상자 정보를 삭제한다. 전송 대기 중인 검사가 있으면 막고 안내를 띄운다. */
+    fun deletePerson(personId: String) {
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val deleted = runCatching { examRepository.deletePerson(personId) }
+                .onFailure { Log.e("Mark1ViewModel", "대상자 삭제 실패", it) }
+                .getOrDefault(false)
+            if (!deleted) _events.emit(app.getString(R.string.vm_person_delete_blocked))
+        }
+    }
+
+    /** 새 대상자를 바로 저장하고 id가 붙은 정보를 검사 초안에 담는다. 저장에 실패하면 id 없이 담아 이전처럼 촬영 때 저장한다. */
+    suspend fun registerPerson(person: PersonInfo) {
+        val id = runCatching { examRepository.registerPerson(person) }
+            .onFailure { Log.e("Mark1ViewModel", "대상자 등록 저장 실패", it) }
+            .getOrNull()
+        updatePersonInfo(person.copy(personId = id))
+    }
+
     /** AddDiagnosisDetailsScreen 에서 입력한 대상자 정보 전체를 보관한다. */
     fun updatePersonInfo(person: PersonInfo) {
         draft.value = draft.value.copy(name = person.name, person = person)
@@ -396,6 +500,7 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
                     capture = finalResult,
                     analysis = analysis,
                     deviceId = deviceManager.status.value.modelName,
+                    ownerUserId = serverCredentialStore.userId(),
                 )
                 examRepository.markUploadPending(captureId)
                 SyncWorker.enqueue(getApplication())

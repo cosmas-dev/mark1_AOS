@@ -1,0 +1,11 @@
+{
+    "capture_id": "22222222-2222-4222-8222-222222222222",
+    "upload_id": "a5446e51-1fde-46fa-8951-51e68ff00990",
+    "user_id": "inspector@example.test",
+    "person_id": "11111111-1111-4111-8111-111111111111",
+    "device_id": "DFREE-READER-001",
+    "captured_at": "2026-09-02T02:08:52.538Z",
+    "image_sha256": "a680e802f9811d6a316ed1cef48281108372c7b6435f664c79972cadb7d0b196",
+    "image_content_type": "image/png",
+    "test_type": "THC_FENTANYL"
+}

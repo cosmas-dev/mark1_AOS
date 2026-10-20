@@ -1,5 +1,6 @@
 package com.cosmasbio.mark1.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -13,9 +14,12 @@ import androidx.room.PrimaryKey
 enum class SyncStatus {
     LOCAL,           // 로컬 저장만 완료
     UPLOAD_PENDING,  // 전송 대기(WorkManager 예약됨)
-    UPLOADING,       // 전송 중
-    SYNCED,          // 서버 저장 완료
-    FAILED,          // 전송 실패(다음 동기화 때 재시도)
+    UPLOADING,       // 전송 중(앱이 도중에 종료되면 이 상태로 남아 다음 실행 때 이어서 전송한다)
+    SYNCED,          // 서버가 한 묶음의 전송 완료를 확인함 (웹 검사 등록·판독 완료가 아니다)
+    FAILED,          // 일시 오류(네트워크·429·5xx 등). 자동으로 다시 시도한다
+    ACTION_REQUIRED, // 사용자 조치 필요(400/403/404/413/415 등 영구 실패). 자동 재시도하지 않는다
+    REVIEW_RECEIVED, // 서버가 검토 대상으로 접수함(202 review_required). 성공 완료도 실패도 아니다
+    CONFLICT,        // 같은 upload 에 다른 내용이 있어 서버가 충돌로 응답함(409). 원본을 보존하고 새 ID 로 우회하지 않는다
 }
 
 /**
@@ -74,6 +78,29 @@ data class CaptureEntity(
     val syncStatus: SyncStatus,
     val syncError: String? = null,
     val updatedAt: Long = System.currentTimeMillis(),
+    /** 검사를 한 로그인 계정 ID(= 서버 user_id). 이 계정으로 로그인했을 때만 전송한다. 이전 버전 데이터는 null. */
+    val ownerUserId: String? = null,
+    /**
+     * 이 전송 묶음의 ID(UUID). 첫 요청을 보내기 **전에** 만들어 저장하고, 같은 묶음의 재시도에는
+     * 항상 같은 값을 쓴다. ③ 본문의 `upload_id` 와 ④⑤ 요청의 `X-Upload-Id` 헤더에 실린다.
+     */
+    val uploadId: String? = null,
+    /** 단계별 서버 접수 여부. 성공한 단계는 저장해 두고, 재시도 때 실패한 단계부터 이어서 보낸다. */
+    @ColumnInfo(defaultValue = "0") val personSynced: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val metaSynced: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val imageSynced: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val analysisSynced: Boolean = false,
+    /** 서버가 마지막으로 알려준 묶음 상태("PENDING"/"COMPLETE" 등). 서버 값 그대로 보관한다. */
+    val serverStatus: String? = null,
+    /** 마지막 실패의 HTTP 상태 코드. 네트워크 오류 등 응답이 없으면 null. */
+    val lastHttpStatus: Int? = null,
+    /**
+     * 서버가 알려준 판독 상태(예: `uninterpreted`). 서버의 전송 상태(`serverStatus`)와는 별개다 —
+     * "전송 완료"는 한 묶음을 접수했다는 뜻이고, 검사 판정(판독)이 끝났다는 뜻이 아니다.
+     */
+    val interpretationStatus: String? = null,
+    /** 서버가 마지막으로 준 접수 영수증 ID(`receipt_id`). 서버 담당자가 이 묶음을 추적할 때 쓴다. */
+    val receiptId: String? = null,
 )
 
 @Entity(

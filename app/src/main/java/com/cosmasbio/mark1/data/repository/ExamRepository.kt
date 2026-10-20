@@ -5,7 +5,9 @@ import com.cosmasbio.mark1.data.local.AnalysisEntity
 import com.cosmasbio.mark1.data.local.CaptureEntity
 import com.cosmasbio.mark1.data.local.Mark1Database
 import com.cosmasbio.mark1.data.local.PersonEntity
+import com.cosmasbio.mark1.data.local.PersonListRow
 import com.cosmasbio.mark1.data.local.SyncStatus
+import com.cosmasbio.mark1.data.sync.UploadRepository
 import com.cosmasbio.mark1.model.AnalysisReport
 import com.cosmasbio.mark1.model.CaptureResult
 import com.cosmasbio.mark1.model.ExamHistoryRow
@@ -20,7 +22,7 @@ import java.util.UUID
  * 촬영/분석이 완료되면 네트워크 상태와 무관하게 반드시 Room 에 먼저 저장한다.
  * 서버 전송은 WorkManager(SyncWorker)가 별도로 수행한다.
  */
-class ExamRepository(private val db: Mark1Database) {
+class ExamRepository(private val db: Mark1Database) : UploadRepository {
 
     /**
      * 촬영 + 분석 결과를 하나의 트랜잭션으로 저장한다.
@@ -31,6 +33,7 @@ class ExamRepository(private val db: Mark1Database) {
         capture: CaptureResult,
         analysis: AnalysisReport?,
         deviceId: String,
+        ownerUserId: String? = null,
     ): String {
         val now = System.currentTimeMillis()
         val captureId = capture.captureId.ifBlank { UUID.randomUUID().toString() }
@@ -49,6 +52,7 @@ class ExamRepository(private val db: Mark1Database) {
                     imageSha256 = capture.imageSha256,
                     syncStatus = SyncStatus.LOCAL,
                     updatedAt = now,
+                    ownerUserId = ownerUserId,
                 )
             )
 
@@ -87,6 +91,8 @@ class ExamRepository(private val db: Mark1Database) {
 
     private suspend fun resolvePersonId(person: PersonInfo, now: Long): String? {
         if (person.isEmpty) return null
+        // 목록에서 고른 사람이면 그 레코드를 그대로 쓴다(같은 사람을 촬영마다 새로 만들지 않는다).
+        person.personId?.let { id -> db.personDao().findById(id)?.let { return it.personId } }
         // 이름+생년월일이 같으면 동일 인물로 재사용
         val existing = if (person.dateOfBirth.isNotBlank()) {
             db.personDao().findByNameAndBirth(person.name, person.dateOfBirth)
@@ -110,26 +116,46 @@ class ExamRepository(private val db: Mark1Database) {
         return personId
     }
 
+    /** 등록된 대상자 목록(최근 등록순). */
+    fun observePersons(): Flow<List<PersonListRow>> = db.personDao().observeAll()
+
+    /**
+     * 대상자 정보를 지운다. 검사 기록은 남고 대상자 연결만 끊어진다.
+     * 아직 서버로 보내지 못한 검사가 있으면 지우지 않고 false 를 돌려준다(대상자 없이 올라가는 것을 막는다).
+     */
+    suspend fun deletePerson(personId: String): Boolean = db.withTransaction {
+        if (db.personDao().countUnsentCaptures(personId) > 0) return@withTransaction false
+        db.personDao().delete(personId)
+        true
+    }
+
+    /** 대상자 등록 화면에서 "등록"을 누르는 즉시 저장해, 검사를 하지 않아도 목록에 남게 한다. */
+    suspend fun registerPerson(info: PersonInfo): String? =
+        db.withTransaction { resolvePersonId(info, System.currentTimeMillis()) }
+
     suspend fun markUploadPending(captureId: String) {
         db.captureDao().updateSyncStatus(captureId, SyncStatus.UPLOAD_PENDING)
     }
 
-    suspend fun pendingCaptures(): List<CaptureEntity> = db.captureDao().findPendingSync()
+    /** [userId] 계정이 검사한 건(소유자 미기록인 이전 데이터 포함)만 전송 대상이다. */
+    suspend fun pendingCaptures(userId: String): List<CaptureEntity> =
+        db.captureDao().findPendingSync(userId)
 
-    suspend fun person(personId: String?): PersonEntity? =
+    override suspend fun person(personId: String?): PersonEntity? =
         personId?.let { db.personDao().findById(it) }
 
-    suspend fun analysisOf(captureId: String): AnalysisEntity? =
+    override suspend fun analysisOf(captureId: String): AnalysisEntity? =
         db.analysisDao().findByCaptureId(captureId)
 
-    suspend fun markUploading(captureId: String) =
-        db.captureDao().updateSyncStatus(captureId, SyncStatus.UPLOADING)
+    /** 저장된 최신 검사 행. 전송 중에 갱신된 단계 상태를 다시 읽을 때 쓴다. */
+    suspend fun captureById(captureId: String): CaptureEntity? = db.captureDao().findById(captureId)
 
-    suspend fun markSynced(captureId: String, remoteImageKey: String?) =
-        db.captureDao().markSynced(captureId, remoteImageKey)
+    /** "다시 시도": 조치 필요로 멈춘 검사를 전송 대기로 돌린다. 돌렸으면 true. */
+    suspend fun retryActionRequired(captureId: String): Boolean =
+        db.captureDao().requeueActionRequired(captureId) > 0
 
-    suspend fun markFailed(captureId: String, error: String?) =
-        db.captureDao().updateSyncStatus(captureId, SyncStatus.FAILED, error?.take(500))
+    /** 전송 단계 상태를 저장한다([CaptureUploader] 가 단계마다 호출). */
+    override suspend fun save(capture: CaptureEntity) = db.captureDao().update(capture)
 
     suspend fun unsyncedCount(): Int = db.captureDao().countUnsynced()
 

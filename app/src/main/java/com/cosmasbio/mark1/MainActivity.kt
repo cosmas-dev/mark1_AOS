@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
+import com.cosmasbio.mark1.ui.LocationPermissionBridge
 import com.cosmasbio.mark1.ui.Mark1App
 import com.cosmasbio.mark1.ui.theme.IotAppTheme
 
@@ -21,5 +22,14 @@ class MainActivity : FragmentActivity() {
                 Mark1App()
             }
         }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        LocationPermissionBridge.handleResult(requestCode, grantResults)
     }
 }
