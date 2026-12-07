@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,9 +60,9 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.material.icons.rounded.Check
 import com.cosmasbio.mark1.R
 
-private val ConnectTop = Color(0xFFE8F0F5)
-private val ConnectBottom = Color(0xFFC5D1D9)
-private val HelpTextColor = Color(0xFF858A8E)
+private val ConnectTop = Color(0xFFE8EEF2)
+private val ConnectBottom = Color(0xFFBBC5CC)
+private val HelpTextColor = Color(0xFF757B80)
 
 @Composable
 fun ConnectDeviceScreen(
@@ -69,6 +72,10 @@ fun ConnectDeviceScreen(
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Figma 시안(리더기 시연_영문, 412px 폭)의 값을 그대로 쓴다. 시안의 y 좌표는 화면 맨 위(상태 표시줄 포함)가 기준이다.
+    val statusInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     Scaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -91,7 +98,8 @@ fun ConnectDeviceScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 24.dp),
+                    // 시안: 헤더 Top 48, 좌우 16.
+                    .padding(start = 16.dp, end = 16.dp, top = (48.dp - statusInset).coerceAtLeast(0.dp)),
                 horizontalAlignment = Alignment.CenterHorizontally,
 
                 ) {
@@ -99,7 +107,8 @@ fun ConnectDeviceScreen(
                     onClose = onClose,
                 )
 
-                Spacer(modifier = Modifier.height(62.dp))
+                // 시안: 제목 Top 136(헤더 하단 112 + 24). Title 1: Pretendard Bold 24, 줄 높이 125%.
+                Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
                     text = if (isConnected) {
@@ -108,9 +117,9 @@ fun ConnectDeviceScreen(
                         stringResource(R.string.connect_device_disconnected_title)
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    color = Color(0xFF202124),
-                    fontSize = 26.sp,
-                    lineHeight = 33.sp,
+                    color = Color(0xFF1E2022),
+                    fontSize = 24.sp,
+                    lineHeight = 30.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                 )
@@ -118,20 +127,26 @@ fun ConnectDeviceScreen(
 
             }
 
-            Image(
-                painter = painterResource(id = R.drawable.device),
-                contentDescription = stringResource(R.string.connect_device_reader_image_desc),
+            // 시안: 리더기 사진은 폭 240, 중심이 화면 위에서 약 462.
+            Box(
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth(0.65f)
-                    .padding(top = 70.dp),
-                contentScale = ContentScale.Fit,
-            )
+                    .align(Alignment.TopCenter)
+                    .padding(top = (332.dp - statusInset).coerceAtLeast(0.dp))
+                    .size(width = 240.dp, height = 260.dp),
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.device),
+                    contentDescription = stringResource(R.string.connect_device_reader_image_desc),
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit,
+                )
+            }
 
+            // 시안: 체크 배지 지름 50, 중심이 화면 위에서 약 629.
             AnimatedVisibility(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 130.dp),
+                    .align(Alignment.TopCenter)
+                    .padding(top = (594.dp - statusInset).coerceAtLeast(0.dp)),
                 visible = isConnected,
                 enter = scaleIn(
                     initialScale = .25f,
@@ -142,18 +157,17 @@ fun ConnectDeviceScreen(
                 ) + fadeIn(animationSpec = tween(240)),
                 exit = fadeOut(),
             ) {
-                ConnectionSuccessBadge(
-                    modifier = Modifier.padding(bottom = 18.dp),
-                )
+                ConnectionSuccessBadge()
             }
 
+            // 시안: "Need help?" 가운데가 화면 위에서 약 765.
             Text(
                 text = stringResource(R.string.connect_device_need_help),
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 110.dp),
+                    .align(Alignment.TopCenter)
+                    .padding(top = (755.dp - statusInset).coerceAtLeast(0.dp)),
                 color = HelpTextColor,
-                fontSize = 18.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Normal,
             )
 
@@ -164,10 +178,15 @@ fun ConnectDeviceScreen(
                     stringResource(R.string.connect_device_connect_button)
                 },
                 onClick = if (isConnected) onContinue else onConnect,
+                // 시안: 버튼 380x56, 좌우 16, 아래쪽은 화면 아래에서 39(시스템 내비게이션 바가 있으면 그만큼 뺀다).
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(bottom = 20.dp, start = 20.dp, end = 20.dp),
+                    .padding(
+                        bottom = (39.dp - navInset).coerceAtLeast(16.dp),
+                        start = 16.dp,
+                        end = 16.dp,
+                    ),
             )
         }
     }
@@ -206,12 +225,12 @@ private fun ConnectionSuccessBadge(
     )
 
     Box(
-        modifier = modifier.size(82.dp),
+        modifier = modifier.size(70.dp),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .size(60.dp)
+                .size(50.dp)
                 .scale(pulseScale)
                 .clip(CircleShape)
                 .background(Color(0xFF6F8090).copy(alpha = pulseAlpha)),
@@ -219,7 +238,7 @@ private fun ConnectionSuccessBadge(
 
         Box(
             modifier = Modifier
-                .size(60.dp)
+                .size(50.dp)
                 .scale(touchScale)
                 .shadow(
                     elevation = 10.dp,
@@ -240,7 +259,7 @@ private fun ConnectionSuccessBadge(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = stringResource(R.string.connect_device_reader_connected_desc),
                 tint = Color.White,
-                modifier = Modifier.size(35.dp),
+                modifier = Modifier.size(30.dp),
             )
         }
     }
@@ -250,19 +269,21 @@ private fun ConnectionSuccessBadge(
 private fun ConnectTopBar(
     onClose: () -> Unit,
 ) {
+    // 시안: 헤더 높이 64, 제목 Pretendard Bold 18(#0D0D0D), 닫기 버튼 40x40.
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(72.dp),
+            .height(64.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Spacer(modifier = Modifier.size(48.dp))
+        Spacer(modifier = Modifier.size(40.dp))
 
         Text(
             text = stringResource(R.string.connect_device_title),
             modifier = Modifier.weight(1f),
-            color = Color.Black,
-            fontSize = 20.sp,
+            color = Color(0xFF0D0D0D),
+            fontSize = 18.sp,
+            lineHeight = 22.5.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
@@ -278,41 +299,8 @@ private fun CloseCircleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = CircleShape
-
-    Box(
-        modifier = modifier
-            .size(48.dp)
-            .shadow(
-                elevation = 8.dp,
-                shape = shape,
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = 0.10f),
-                spotColor = Color.Black.copy(alpha = 0.15f),
-            )
-            .clip(shape)
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.82f),
-                        Color.White.copy(alpha = 0.42f),
-                    )
-                )
-            )
-            .border(
-                width = 1.dp,
-                color = Color.White.copy(alpha = 0.85f),
-                shape = shape,
-            )
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Close,
-            contentDescription = stringResource(R.string.connect_device_close),
-            tint = Color.Black,
-            modifier = Modifier.size(28.dp),
-        )
+    FigmaCircleButton(onClick = onClick, modifier = modifier) {
+        FigmaCloseIcon()
     }
 }
 
@@ -337,27 +325,13 @@ private fun ConnectButton(
         label = "connect_button_scale",
     )
 
-    val elevation by animateDpAsState(
-        targetValue = if (isPressed) 2.dp else 9.dp,
-        animationSpec = spring(
-            dampingRatio = 0.75f,
-            stiffness = 600f,
-        ),
-        label = "connect_button_elevation",
-    )
-
     Box(
         modifier = modifier
-            .height(64.dp)
+            .height(56.dp)
             .scale(scale)
-            .shadow(
-                elevation = elevation,
-                shape = RoundedCornerShape(32.dp),
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = 0.18f),
-                spotColor = Color.Black.copy(alpha = 0.22f),
-            )
-            .clip(RoundedCornerShape(32.dp))
+            // 다른 검정 버튼과 같은 그림자.
+            .blackButtonShadow(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(
                 if (isPressed) {
                     Color(0xFF171717)
@@ -375,7 +349,8 @@ private fun ConnectButton(
         Text(
             text = text,
             color = Color.White,
-            fontSize = 20.sp,
+            // 시안 Button 1: Pretendard Bold 16.
+            fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
         )
     }

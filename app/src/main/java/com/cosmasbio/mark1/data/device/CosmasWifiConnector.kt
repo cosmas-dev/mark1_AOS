@@ -68,7 +68,7 @@ class CosmasWifiConnector(
         }
 
         networkCallback = callback
-        connectivityManager.requestNetwork(request, callback)
+        connectivityManager.requestNetwork(request, callback, 30_000)
     }
 
     /**
@@ -92,7 +92,7 @@ class CosmasWifiConnector(
         port: Int = 9191,
     ): Socket {
         val network = requireNotNull(cosmasNetwork) {
-            "COSMAS Wi-Fi가 연결되지 않았습니다."
+            "COSMAS Wi-Fi is not connected."
         }
 
         return network.socketFactory.createSocket(host, port)

@@ -883,8 +883,9 @@ internal fun OutlineButton(
 private fun todayHours(detail: HospitalDetail): DayHours? =
     detail.weeklyHours.getOrNull(LocalDate.now().dayOfWeek.value - 1)
 
+@Composable
 private fun dayRange(day: DayHours): String =
-    if (day.open != null && day.close != null) "${day.open} ~ ${day.close}" else "휴진"
+    if (day.open != null && day.close != null) "${day.open} ~ ${day.close}" else stringResource(R.string.hospital_detail_closed_day)
 
 /** 지금 시각 기준 진료 상태("진료중" / "점심시간" / "진료 종료"). */
 @Composable

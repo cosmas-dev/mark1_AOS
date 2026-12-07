@@ -1,0 +1,16 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Mark1 03b Release" type="GradleRunConfiguration" factoryName="Gradle">
+    <ExternalSystemSettings>
+      <option name="externalProjectPath" value="$PROJECT_DIR$" />
+      <option name="externalSystemIdString" value="GRADLE" />
+      <option name="taskNames">
+        <list>
+          <option value=":app:assembleRelease" />
+          <option value=":app:testReleaseUnitTest" />
+        </list>
+      </option>
+      <option name="scriptParameters" value="-PofflineDemo=false" />
+    </ExternalSystemSettings>
+    <method v="2" />
+  </configuration>
+</component>

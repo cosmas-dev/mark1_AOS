@@ -1,0 +1,62 @@
+{
+  "version": "reading-v1.p0.1",
+  "scope": "SYNTHETIC_FIXTURE_ONLY",
+  "panel_id": "THC-FYL-2",
+  "lane_map": {
+    "L1": "THC",
+    "L2": "FYL"
+  },
+  "web_fields": {
+    "THC": "thc",
+    "FYL": "fentanyl"
+  },
+  "web_values": {
+    "NEGATIVE": "Negative",
+    "INDETERMINATE": "Review",
+    "POSITIVE": "Positive",
+    "POSITIVE_GE_2X": "Positive",
+    "INVALID": "Invalid"
+  },
+  "policies": [
+    {
+      "policy_ver": "test-US-CA-1",
+      "market": "US-CA",
+      "specimen": "oral_fluid",
+      "stage": "initial",
+      "analytes": [
+        "THC",
+        "FYL"
+      ],
+      "lot": "TEST-LOT-03",
+      "cal_ver": "test-cal-1",
+      "effective_from": "2026-12-01",
+      "cutoff_regime": "test-initial",
+      "cutoff_ngml": 4,
+      "display": "BAND_ONLY"
+    },
+    {
+      "policy_ver": "test-KR-1",
+      "market": "KR",
+      "specimen": "oral_fluid",
+      "stage": "initial",
+      "analytes": [
+        "THC",
+        "FYL"
+      ],
+      "lot": "TEST-LOT-03",
+      "cal_ver": "test-cal-1",
+      "effective_from": "2026-12-01",
+      "cutoff_regime": "test-initial",
+      "cutoff_ngml": 4,
+      "display": "INTERVAL"
+    }
+  ],
+  "unapproved": [
+    "physical_lane_assignment",
+    "kit_polarity",
+    "boundary_inclusivity",
+    "delta_half_comparison_unit",
+    "lot_calibration",
+    "qc_scope"
+  ]
+}

@@ -1,0 +1,4 @@
+
+{"schema":"dfree.rvlm.explain/1","validity":"VALID","qc_codes":[],"lanes":[{"lane":"L1","analyte":"THC","band_ref":"H.L1.band","evidence":["S.L1.C","S.L1.T"],"note_code":"T_SPOT_REDUCED"},{"lane":"L2","analyte":"FYL","band_ref":"H.L2.band","evidence":["S.L2.C","S.L2.T"],"note_code":"T_SPOT_REDUCED"}],"action":"NONE","rationale_codes":["CONTROL_OK"]}
+
+

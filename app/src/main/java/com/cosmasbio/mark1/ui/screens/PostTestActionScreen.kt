@@ -77,10 +77,10 @@ private fun PostTestAction.displayDescription(): String = when (this) {
 
 private const val MEMO_MAX_LENGTH = 200
 
-private val ActionTop = Color(0xFFF1F3F5)
-private val ActionBottom = Color(0xFFDCE2E7)
-private val SaveBlueStart = Color(0xFF1B4FC4)
-private val SaveBlueEnd = Color(0xFF2E74E8)
+private val ActionTop = Color(0xFFE8EEF2) // 홈 배경 bg-3
+private val ActionBottom = Color(0xFFBBC5CC) // 홈 배경 bg-4
+private val SaveBlueStart = Color(0xFF0054A6)
+private val SaveBlueEnd = Color(0xFF406EC9)
 
 @Composable
 fun PostTestActionScreen(
@@ -117,30 +117,38 @@ fun PostTestActionScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // Figma 댓글 여백: 헤더와 Result Summary 사이 16, 카드와 다음 제목 사이 24, 제목과 카드 사이 10.
+            Spacer(Modifier.height(16.dp))
             ActionSectionTitle(stringResource(R.string.post_test_action_result_summary_title))
-            ResultSummaryCard(rows = sampleTestResultRows)
+            Spacer(Modifier.height(10.dp))
+            ResultSummaryCard()
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(24.dp))
             ActionSectionTitle(stringResource(R.string.post_test_action_type_section_title))
+            Spacer(Modifier.height(10.dp))
             ActionTypeCard(
                 selected = selectedAction,
                 onSelect = { selectedAction = it },
             )
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(24.dp))
             ActionSectionTitle(stringResource(R.string.post_test_action_memo_section_title))
+            Spacer(Modifier.height(10.dp))
             MemoCard(
                 memo = memo,
                 onMemoChange = { if (it.length <= MEMO_MAX_LENGTH) memo = it },
             )
-
-            Spacer(Modifier.height(10.dp))
-            SaveRecordButton(onClick = { onSave(selectedAction, memo) })
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(16.dp))
         }
 
+        // Figma "06_진단하기_검사 후 조치": "검사 기록 저장" 버튼은 스크롤 내용이 아니라 하단 고정 영역에 있다
+        // (결과 화면 Control Center 와 같은 자리, 아래 버튼과 간격 32 = 20 + 하단 바 위 여백 12).
+        SaveRecordButton(
+            onClick = { onSave(selectedAction, memo) },
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Spacer(Modifier.height(20.dp))
         ActionBottomBar(onCancel = onCancel, onRestart = onRestart)
     }
 }
@@ -199,17 +207,8 @@ private fun HeaderCircleButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    Box(
-        modifier = modifier
-            .size(38.dp)
-            .shadow(5.dp, CircleShape)
-            .clip(CircleShape)
-            .background(Color.White)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
-    }
+    // Figma 원형 버튼(Ellipse 242) 40x40 반투명 원.
+    FigmaCircleButton(onClick = onClick, modifier = modifier, content = content)
 }
 
 @Composable
@@ -220,16 +219,18 @@ private fun ActionTypeCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(ActionCardBg),
+            // Figma 카드: 모서리 20, 흰색 80%→40% 그라데이션, 그림자 X0 Y4 블러 8 검정 8%.
+            .figmaCardBackground(),
     ) {
         PostTestAction.entries.forEachIndexed { index, action ->
             if (index > 0) {
+                // 구분선: 카드 좌우 끝에서 8 들어간 1px #C8C7CC.
                 Box(
                     Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 8.dp)
                         .height(1.dp)
-                        .background(ActionDivider),
+                        .background(FigmaSeparatorColor),
                 )
             }
             ActionTypeRow(
@@ -250,7 +251,6 @@ private fun ActionTypeRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (selected) Color.White else Color(0xFFF7F8F9))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -306,8 +306,7 @@ private fun MemoCard(memo: String, onMemoChange: (String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(ActionCardBg)
+            .figmaCardBackground()
             .padding(16.dp),
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -344,13 +343,15 @@ private fun MemoCard(memo: String, onMemoChange: (String) -> Unit) {
 }
 
 @Composable
-private fun SaveRecordButton(onClick: () -> Unit) {
+private fun SaveRecordButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    // Figma: 높이 48, 완전 둥글게, #0054A6 → #406EC9, 테두리 1(흰색 80%→40%), 아이콘과 글자 간격 6.85.
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
-            .clip(RoundedCornerShape(27.dp))
+            .height(48.dp)
+            .clip(CircleShape)
             .background(Brush.horizontalGradient(listOf(SaveBlueStart, SaveBlueEnd)))
+            .border(1.dp, FigmaGlassBrush, CircleShape)
             .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
@@ -361,7 +362,7 @@ private fun SaveRecordButton(onClick: () -> Unit) {
             tint = Color.White,
             modifier = Modifier.size(19.dp),
         )
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(6.85.dp))
         Text(
             text = stringResource(R.string.post_test_action_save_record_button),
             color = Color.White,
@@ -383,7 +384,7 @@ internal fun ActionBottomBar(onCancel: () -> Unit, onRestart: () -> Unit) {
             modifier = Modifier
                 .weight(.3f)
                 .height(56.dp)
-                .shadow(6.dp, CircleShape)
+                .figmaShadow(CircleShape)
                 .clip(CircleShape)
                 .background(Color.White)
                 .clickable(onClick = onCancel),
@@ -395,6 +396,7 @@ internal fun ActionBottomBar(onCancel: () -> Unit, onRestart: () -> Unit) {
             modifier = Modifier
                 .weight(.7f)
                 .height(56.dp)
+                .blackButtonShadow(CircleShape)
                 .clip(CircleShape)
                 .background(Color.Black)
                 .clickable(onClick = onRestart),

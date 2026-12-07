@@ -1,0 +1,14 @@
+{
+  "generated": 4,
+  "held": 1,
+  "reasons": {
+    "SCHEMA": 4
+  },
+  "scores": {
+    "D0181": "SCHEMA",
+    "D0080": "SCHEMA",
+    "D0185": "SCHEMA",
+    "D0285": "SCHEMA"
+  },
+  "raw_file_sha256": "28709e9cbef995edaf0677179f482f9042efad07696437a04b5c42cec2ca1773"
+}

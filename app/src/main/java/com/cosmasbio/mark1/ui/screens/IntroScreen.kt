@@ -48,8 +48,12 @@ private const val LOGIN_REVEAL_DELAY_MS = 3_000L
 /** intro.png 원본 비율(1646 x 2928). 전체 너비로 깔기 위해 사용한다. */
 private const val INTRO_ASPECT_RATIO = 1646f / 2928f
 
-/** 경찰청 + COSMAS 합본 로고 비율(732 x 900). */
-private const val INTRO_LOGO_ASPECT_RATIO = 732f / 900f
+/**
+ * COSMAS BIOSCIENCE 로고 비율(1231 x 81). 경찰청 로고는 첫 화면에서 뺐다.
+ * 이전 로고 파일(drawable/intro_cosmas_logo.png = COSMAS 만, intro_police_cosmas.png = 경찰청 + COSMAS 합본)은
+ * 다시 쓸 수 있게 그대로 두었다.
+ */
+private const val INTRO_LOGO_ASPECT_RATIO = 1231f / 81f
 
 /** 제품 사진을 아래로 내리는 양. 값을 키우면 로고와의 간격이 넓어진다. */
 private val INTRO_DROP = 80.dp
@@ -94,13 +98,14 @@ fun IntroScreen(
                 .statusBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(56.dp))
-            // 경찰청 + COSMAS 가 하나로 합쳐진 로고 이미지.
+            Spacer(Modifier.height(120.dp))
+            // COSMAS BIOSCIENCE 로고. (COSMAS 만 쓰려면 drawable 을 intro_cosmas_logo, 비율을 556f / 100f 로,
+            // 경찰청 + COSMAS 합본은 intro_police_cosmas, 비율 732f / 900f, width 176.dp 로 바꾼다.)
             Image(
-                painter = painterResource(R.drawable.intro_police_cosmas),
-                contentDescription = stringResource(R.string.intro_police_cosmas_desc),
+                painter = painterResource(R.drawable.intro_cosmas_bioscience_logo),
+                contentDescription = stringResource(R.string.intro_cosmas_desc),
                 modifier = Modifier
-                    .width(176.dp)
+                    .width(300.dp)
                     .aspectRatio(INTRO_LOGO_ASPECT_RATIO),
                 contentScale = ContentScale.Fit,
             )

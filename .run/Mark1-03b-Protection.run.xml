@@ -1,0 +1,15 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Mark1 03b Protection" type="GradleRunConfiguration" factoryName="Gradle">
+    <ExternalSystemSettings>
+      <option name="externalProjectPath" value="$PROJECT_DIR$" />
+      <option name="externalSystemIdString" value="GRADLE" />
+      <option name="taskNames">
+        <list>
+          <option value=":app:connectedDebugAndroidTest" />
+        </list>
+      </option>
+      <option name="scriptParameters" value="-PofflineDemo=false -Pandroid.testInstrumentationRunnerArguments.class=com.cosmasbio.mark1.data.reading.ReadingContractTest,com.cosmasbio.mark1.data.reading.StorageProtectionTest,com.cosmasbio.mark1.data.reading.ReaderTransportTest" />
+    </ExternalSystemSettings>
+    <method v="2" />
+  </configuration>
+</component>

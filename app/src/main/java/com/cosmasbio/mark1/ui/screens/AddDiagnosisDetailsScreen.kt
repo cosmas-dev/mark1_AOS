@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cosmasbio.mark1.R
+import com.cosmasbio.mark1.model.RegistrationLocation
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -70,10 +72,11 @@ data class DiagnosisDetailsInput(
     val email: String = "",
     val phoneNumber: String = "",
     val company: String = "",
+    val registrationLocation: RegistrationLocation? = null,
 )
 
-private val DetailsTop = Color(0xFFE8F0F5)
-private val DetailsBottom = Color(0xFFC5D1D9)
+private val DetailsTop = Color(0xFFE8EEF2) // 홈 배경 bg-3
+private val DetailsBottom = Color(0xFFBBC5CC) // 홈 배경 bg-4
 private val DetailsText = Color(0xFF202326)
 private val DetailsMutedText = Color(0xFF8A9096)
 private val DetailsFieldBorder = Color(0xFFDCE1E5)
@@ -92,9 +95,11 @@ fun AddDiagnosisDetailsScreen(
     var email by rememberSaveable { mutableStateOf(initialValue?.email ?: "") }
     var phoneNumber by rememberSaveable { mutableStateOf(initialValue?.phoneNumber ?: "") }
     var company by rememberSaveable { mutableStateOf(initialValue?.company ?: "") }
+    var registrationLocation by rememberSaveable { mutableStateOf(initialValue?.registrationLocation) }
+    var locating by remember { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
 
-    val canRegister = name.trim().isNotEmpty()
+    val canRegister = name.trim().isNotEmpty() && !locating
 
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -140,13 +145,13 @@ fun AddDiagnosisDetailsScreen(
                     value = dateOfBirth,
                     onValueChange = { dateOfBirth = it.filter { ch -> ch.isDigit() || ch == '/' } },
                     placeholder = "MM/DD/YYYY",
-                    trailingIcon = {
+                    leadingIcon = {
                         Icon(
                             imageVector = Icons.Rounded.DateRange,
                             contentDescription = stringResource(R.string.add_diag_details_cd_select_date),
                             tint = DetailsMutedText,
                             modifier = Modifier
-                                .size(22.dp)
+                                .size(24.dp)
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
@@ -184,9 +189,15 @@ fun AddDiagnosisDetailsScreen(
                                 placeholder = stringResource(R.string.add_diag_details_placeholder_company),
                             )
                         }
-                        SearchButton(onClick = { /* TODO: company lookup */ })
+                        SearchButton(active = company.isNotBlank(), onClick = { /* TODO: company lookup */ })
                     }
                 }
+
+                RegistrationLocationSection(
+                    value = registrationLocation,
+                    onValueChange = { registrationLocation = it },
+                    onBusyChange = { locating = it },
+                )
 
                 Spacer(Modifier.height(24.dp))
             }
@@ -206,6 +217,7 @@ fun AddDiagnosisDetailsScreen(
                             email = email,
                             phoneNumber = phoneNumber,
                             company = company,
+                            registrationLocation = registrationLocation,
                         )
                     )
                 },
@@ -257,16 +269,8 @@ private fun DetailsHeader(onClose: () -> Unit, isEditMode: Boolean = false) {
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .size(40.dp)
-                .shadow(6.dp, CircleShape)
-                .clip(CircleShape)
-                .background(Color.White)
-                .clickable(onClick = onClose),
-            contentAlignment = Alignment.Center,
-        ) {
+        // Figma 원형 버튼(Ellipse 242) 40x40 반투명 원.
+        FigmaCircleButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterEnd)) {
             Icon(
                 imageVector = Icons.Rounded.Close,
                 contentDescription = stringResource(R.string.add_diag_details_cd_close),
@@ -293,17 +297,18 @@ private fun FieldLabel(text: String) {
 }
 
 @Composable
-private fun FieldBox(
+internal fun FieldBox(
     modifier: Modifier = Modifier,
+    multiline: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     Box(
         modifier = modifier
-            .height(52.dp)
+            .then(if (multiline) Modifier.heightIn(min = 52.dp) else Modifier.height(52.dp))
             .clip(RoundedCornerShape(12.dp))
             .background(Color.White.copy(alpha = .55f))
             .border(1.dp, DetailsFieldBorder, RoundedCornerShape(12.dp))
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp, vertical = if (multiline) 14.dp else 0.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         content()
@@ -316,12 +321,16 @@ private fun FieldContent(
     onValueChange: (String) -> Unit,
     placeholder: String = "",
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    trailingIcon: (@Composable () -> Unit)? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (leadingIcon != null) {
+            leadingIcon()
+            Spacer(Modifier.width(8.dp))
+        }
         Box(modifier = Modifier.weight(1f)) {
             if (value.isEmpty() && placeholder.isNotEmpty()) {
                 Text(placeholder, color = DetailsMutedText, fontSize = 16.sp)
@@ -339,10 +348,6 @@ private fun FieldContent(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (trailingIcon != null) {
-            Spacer(Modifier.width(8.dp))
-            trailingIcon()
-        }
     }
 }
 
@@ -353,7 +358,7 @@ private fun LabeledField(
     onValueChange: (String) -> Unit,
     placeholder: String = "",
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    trailingIcon: (@Composable () -> Unit)? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     Column {
         FieldLabel(label)
@@ -364,26 +369,27 @@ private fun LabeledField(
                 onValueChange = onValueChange,
                 placeholder = placeholder,
                 keyboardOptions = keyboardOptions,
-                trailingIcon = trailingIcon,
+                leadingIcon = leadingIcon,
             )
         }
     }
 }
 
 @Composable
-private fun SearchButton(onClick: () -> Unit) {
+private fun SearchButton(active: Boolean, onClick: () -> Unit) {
+    // Figma 댓글: 회사명을 입력하면 배경 #000000, 글자 #FFFFFF.
     Box(
         modifier = Modifier
             .height(52.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFFD8DEE3))
+            .background(if (active) Color.Black else Color(0xFFD8DEE3))
             .clickable(onClick = onClick)
             .padding(horizontal = 22.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             stringResource(R.string.add_diag_details_button_search),
-            color = Color(0xFF6B7278),
+            color = if (active) Color.White else Color(0xFF6B7278),
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -401,6 +407,7 @@ private fun RegisterButton(
         modifier = modifier
             .fillMaxWidth()
             .height(60.dp)
+            .then(if (enabled) Modifier.blackButtonShadow(RoundedCornerShape(30.dp)) else Modifier)
             .clip(RoundedCornerShape(30.dp))
             .background(if (enabled) Color.Black else Color(0xFFC7CDD2))
             .clickable(enabled = enabled, onClick = onClick),

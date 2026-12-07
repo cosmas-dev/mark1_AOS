@@ -154,15 +154,10 @@ private fun ReaderNameHeader(onBack: () -> Unit) {
             .height(64.dp)
             .padding(horizontal = 12.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .size(38.dp)
-                .shadow(5.dp, CircleShape)
-                .clip(CircleShape)
-                .background(Color.White)
-                .clickable(onClick = onBack),
-            contentAlignment = Alignment.Center,
+        FigmaCircleButton(
+            onClick = onBack,
+            modifier = Modifier.align(Alignment.CenterStart),
+            size = 40.dp,
         ) {
             Icon(
                 imageVector = Icons.Rounded.ChevronLeft,

@@ -1,0 +1,13 @@
+{
+  "generated": 2,
+  "held": 0,
+  "reasons": {
+    "ACCEPTED": 1,
+    "POLICY": 1
+  },
+  "scores": {
+    "D0190": "ACCEPTED",
+    "D0198": "POLICY"
+  },
+  "raw_file_sha256": "3508e05ef24f27b1b908b7a0f6efa5dfd01fdd06613222b5306fdd36cd821dbc"
+}

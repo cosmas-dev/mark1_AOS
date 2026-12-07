@@ -1,0 +1,2552 @@
+{
+  "dataset_audit": {
+    "dataset": {
+      "excluded_eval_groups": [
+        "S0000",
+        "S0008"
+      ],
+      "eligible_eval_images": {
+        "test": 198,
+        "validation": 198
+      },
+      "filtered_cross_split_hashes": 0,
+      "images": 2000,
+      "sample_groups": 1000,
+      "split_images": {
+        "validation": 200,
+        "train": 1600,
+        "test": 200
+      },
+      "hash_mismatches": 0,
+      "unique_file_hashes": 1982,
+      "file_hashes_across_splits": 2,
+      "sample_groups_across_splits": 0
+    },
+    "dot_dataset": {
+      "images": 500,
+      "sample_groups": 500,
+      "split_images": {
+        "train": 400,
+        "validation": 50,
+        "test": 50
+      },
+      "hash_mismatches": 0,
+      "unique_file_hashes": 500,
+      "file_hashes_across_splits": 0,
+      "sample_groups_across_splits": 0
+    },
+    "workbook": {
+      "file_sha256": "0650099cae856992aa0fbb3c50725e72169cf3a65c3a788ac43bee200547fc9d",
+      "strips": 92,
+      "paired_numeric_reader_and_volume_ratios": {
+        "left": 63,
+        "right": 55
+      }
+    },
+    "archived_b1_synthetic_predictions": {
+      "images": 50,
+      "spots": 200,
+      "agreement_with_synthetic_label": 200
+    }
+  },
+  "build_sha256": {
+    "app/build/outputs/apk/debug/app-debug.apk": "f343a24545cf5ee7763c56f537c1eb95118cf2b9b2707179ef1c450c042af707",
+    "app/src/main/cpp/android_jni/src/ivd_strip_analyzer.cpp": "4b019de882dfe71f0ab306662d839a06b61c3dcc4afaebe6ff28697bef81f163",
+    "app/src/main/java/com/cosmasbio/mark1/analyzer/LanePhotometry.kt": "95861be8ff444e5e80fb9682f57fba8c2ccda17b0135a0b509066e27990a8862",
+    "app/src/main/java/com/cosmasbio/mark1/analyzer/KitAlignment.kt": "1823e195fa6291e41cfc51ed32145c3445e9faf00b8e46f0fde33499f0fd7fb9"
+  },
+  "physical_replay": {
+    "model_sha256": "ca340feaf1f1dbae8b81c875e76c3161f31c88d46828bb039c4959d82d2b7d9e",
+    "threshold": 0.9340562419460939,
+    "rows": [
+      {
+        "file": "100.jpg",
+        "sha256": "10c0ab5b8e9d2f01c522ab5c7ade057b03b390169586ada13ca3dce96516a656",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 0.7413,
+            "c_line": {
+              "position": 46,
+              "snr": 1.5644
+            },
+            "t_line": {
+              "position": 107,
+              "snr": 2.4984,
+              "detected": false,
+              "weak": true
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 61,
+            "num_peaks": 6
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "101.jpg",
+        "sha256": "34229d0be90e07f1dd77fb546ad6cc7ef2040827e03a29f09b769e1b8d4f3a26",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 1.9418,
+            "c_line": {
+              "position": 263,
+              "snr": 3.0506
+            },
+            "t_line": {
+              "position": 297,
+              "snr": 14.7476,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 34,
+            "num_peaks": 15
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "102.jpg",
+        "sha256": "ce046c0a6576f7201925e7e44ab32dd03b9104ee48d9cde2513ad4be0b51ff94",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_그레이": {
+            "noise_sigma": 8.8956,
+            "c_line": {
+              "position": 12,
+              "snr": 6.2985
+            },
+            "t_line": {
+              "position": 14,
+              "snr": 6.3349,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 2,
+            "num_peaks": 11
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "103.jpg",
+        "sha256": "8993c3b64e25481b76398b5329e3568e4a4c86a20ec4902488288304c09319fc",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 2.2239,
+            "c_line": {
+              "position": 183,
+              "snr": 11.9901
+            },
+            "t_line": {
+              "position": 429,
+              "snr": 22.2622,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 246,
+            "num_peaks": 14
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "104.jpg",
+        "sha256": "552f2db49e796d1ac57af66781abd95866bc65763cdba67b0759d07f55719653",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 0.7413,
+            "c_line": {
+              "position": 141,
+              "snr": 1.9123
+            },
+            "t_line": {
+              "position": 245,
+              "snr": 2.2795,
+              "detected": false,
+              "weak": true
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 104,
+            "num_peaks": 15
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "105.jpg",
+        "sha256": "6cef85ffad69f1b02f76dab0d7338390dcdbdb6333e245ecf3bfc7a101fd49db",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 2.2239,
+            "c_line": {
+              "position": 220,
+              "snr": 4.0742
+            },
+            "t_line": {
+              "position": 441,
+              "snr": 17.0707,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 221,
+            "num_peaks": 20
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "106.jpg",
+        "sha256": "e4b72d12bb68f2fe3ce21e6cfbc3addaee64717c8db97bdf6e678a83f853b2d8",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 0.7413,
+            "c_line": {
+              "position": 204,
+              "snr": 3.7973
+            },
+            "t_line": {
+              "position": 222,
+              "snr": 5.2848,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 18,
+            "num_peaks": 11
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "107.jpg",
+        "sha256": "70465124b1f7b6f4e7298ebae02df51f12e9e6b1540ee590362aa6edf5a1c730",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 1.4826,
+            "c_line": {
+              "position": 107,
+              "snr": 3.2326
+            },
+            "t_line": {
+              "position": 249,
+              "snr": 2.5433,
+              "detected": false,
+              "weak": true
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 142,
+            "num_peaks": 17
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "108.jpg",
+        "sha256": "a693fb7762b8c2efb6ebc100c877ff2bfefa1bb51c35751b221118fb3ac0676b",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_그레이": {
+            "noise_sigma": 4.4478,
+            "c_line": {
+              "position": 82,
+              "snr": 2.1005
+            },
+            "t_line": {
+              "position": 163,
+              "snr": 3.1668,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 81,
+            "num_peaks": 9
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "109.jpg",
+        "sha256": "bd41347003a3f9b8cfb3c2a33bf15cdf8871c16b224d00d4e68880b14d130682",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_그레이": {
+            "noise_sigma": 1.4826,
+            "c_line": {
+              "position": 61,
+              "snr": 2.3928
+            },
+            "t_line": {
+              "position": 111,
+              "snr": 2.8964,
+              "detected": false,
+              "weak": true
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 50,
+            "num_peaks": 15
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "110.jpg",
+        "sha256": "c3b88c110921595872c5d9a1a309793de6da42b5a8ceafc838747d9b50ae58e7",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 3.7065,
+            "c_line": {
+              "position": 27,
+              "snr": 4.4303
+            },
+            "t_line": {
+              "position": 140,
+              "snr": 1.3663,
+              "detected": false,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 113,
+            "num_peaks": 6
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "111.jpg",
+        "sha256": "4bf393d1d683dcba6ba3938f57560d5e8323b8523b1cd09c55fc2ec00025e4f6",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 1.4826,
+            "c_line": {
+              "position": 45,
+              "snr": 17.4854
+            },
+            "t_line": {
+              "position": 94,
+              "snr": 8.4621,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 49,
+            "num_peaks": 28
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "112.jpg",
+        "sha256": "c2842638eaf3ae229120fb09795b7623480db59d1c572f3aa337dd8a044e2495",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.656,
+            "c_line": {
+              "position": 43,
+              "snr": 12.7804
+            },
+            "t_line": {
+              "position": 118,
+              "snr": 28.4431,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 75,
+            "num_peaks": 14
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "113.jpg",
+        "sha256": "2827a755f4084e46ee5cac5dd5c93c11bf9990b9e4146c0513c664be55a4572d",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.5404,
+            "c_line": {
+              "position": 18,
+              "snr": 2.9087
+            },
+            "t_line": {
+              "position": 69,
+              "snr": 14.422,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 51,
+            "num_peaks": 8
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "114.jpg",
+        "sha256": "047b6f35ea4ffe573856e91914dd998faf9d76d0c33ba3ecbba5af05ffa749e8",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 0.4525,
+            "c_line": {
+              "position": 185,
+              "snr": 20.3051
+            },
+            "t_line": {
+              "position": 1117,
+              "snr": 53.4208,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 932,
+            "num_peaks": 176
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "115.jpg",
+        "sha256": "ff0b8a302beb1d64ea0ffa90b18a9ad85f826a8b76924b091903e9799c81922c",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.5469,
+            "c_line": {
+              "position": 235,
+              "snr": 2.9648
+            },
+            "t_line": {
+              "position": 485,
+              "snr": 6.477,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 250,
+            "num_peaks": 20
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "116.jpg",
+        "sha256": "c343e3ea9305484361c83c7d9bf403de4013e7fdc134f28913e2415856abb00a",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.9073,
+            "c_line": {
+              "position": 381,
+              "snr": 8.4696
+            },
+            "t_line": {
+              "position": 468,
+              "snr": 69.0654,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 87,
+            "num_peaks": 17
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "117.jpg",
+        "sha256": "ff9de126e693cf2cf936edf5f3d5997e1ecdac29879fab8e258bd6f62bfc7bfa",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 1.4826,
+            "c_line": {
+              "position": 473,
+              "snr": 25.0191
+            },
+            "t_line": {
+              "position": 572,
+              "snr": 26.4345,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 99,
+            "num_peaks": 35
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "118.jpg",
+        "sha256": "62af7b698e816f300eb59872966172f21735118f78f6c8e4e660ae8ca13fc8e0",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_그레이": {
+            "noise_sigma": 10.3782,
+            "c_line": {
+              "position": 94,
+              "snr": 2.0805
+            },
+            "t_line": {
+              "position": 234,
+              "snr": 3.1183,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 140,
+            "num_peaks": 8
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "119.jpg",
+        "sha256": "55ea1dcc555aafc99297bd7ac432d1122ff107f9c5568c35a9f0fbd946c8cee9",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 2.9652,
+            "c_line": {
+              "position": 290,
+              "snr": 1.1441
+            },
+            "t_line": {
+              "position": 333,
+              "snr": 1.5742,
+              "detected": false,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 43,
+            "num_peaks": 17
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "120.jpg",
+        "sha256": "c163978bcc36878d74538f70ba9ea6147206f1b63a74b1365f4c8d8a243ad61e",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.3409,
+            "c_line": {
+              "position": 412,
+              "snr": 4.7512
+            },
+            "t_line": {
+              "position": 453,
+              "snr": 26.9853,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 41,
+            "num_peaks": 30
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "121.jpg",
+        "sha256": "f918e92679f82c20572bf5c7459627d6acdd57f701d0888b614d296f257a5f7f",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.7646,
+            "c_line": {
+              "position": 54,
+              "snr": 1.6174
+            },
+            "t_line": {
+              "position": 280,
+              "snr": 1.9059,
+              "detected": false,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 226,
+            "num_peaks": 15
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "122.jpg",
+        "sha256": "89f91f59b7c4ab0cf4354c3dc01f33715b3acb9dc85d4d9bb2174916cd8e50d2",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 0.3742,
+            "c_line": {
+              "position": 49,
+              "snr": 104.6479
+            },
+            "t_line": {
+              "position": 110,
+              "snr": 27.1594,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 61,
+            "num_peaks": 10
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "123.jpg",
+        "sha256": "16efd6d64c8bacb91b516b1ff208d9a105f798530f22de5ee67e510f8337badc",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 0.7413,
+            "c_line": {
+              "position": 188,
+              "snr": 2.9387
+            },
+            "t_line": {
+              "position": 325,
+              "snr": 10.251,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 137,
+            "num_peaks": 18
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "124.jpg",
+        "sha256": "c9894296bfd96fb650410c19f291f08bbaf51e5b1be236a23ffe2766bf89829a",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.5251,
+            "c_line": {
+              "position": 262,
+              "snr": 4.4374
+            },
+            "t_line": {
+              "position": 297,
+              "snr": 6.2959,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 35,
+            "num_peaks": 22
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "125.jpg",
+        "sha256": "e359b105a363c29f87f99e533a1712edad4c8d701464c676c8dfbcd0b993e6f7",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.2598,
+            "c_line": {
+              "position": 115,
+              "snr": 16.4868
+            },
+            "t_line": {
+              "position": 192,
+              "snr": 47.9053,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 77,
+            "num_peaks": 15
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "126.jpg",
+        "sha256": "0c7b262350e7057a16cae40828ec6a3373a4a082ec910f0b1b08e76438e12fbd",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 1.0138,
+            "c_line": {
+              "position": 127,
+              "snr": 1.7625
+            },
+            "t_line": {
+              "position": 218,
+              "snr": 5.0454,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 91,
+            "num_peaks": 6
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "127.jpg",
+        "sha256": "27fb590cfe5379f65b15c9958227a4ff5ffd9ccf6f513dfecef9324e35821b67",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 1.1755,
+            "c_line": {
+              "position": 39,
+              "snr": 3.9064
+            },
+            "t_line": {
+              "position": 88,
+              "snr": 2.9863,
+              "detected": false,
+              "weak": true
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 49,
+            "num_peaks": 4
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "128.jpg",
+        "sha256": "2e355f845a574beb81a9a465aae949c725da8c2a7efa397737acfb195d86042c",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.4222,
+            "c_line": {
+              "position": 13,
+              "snr": 2.5902
+            },
+            "t_line": {
+              "position": 374,
+              "snr": 2.9026,
+              "detected": false,
+              "weak": true
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 361,
+            "num_peaks": 23
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "129.jpg",
+        "sha256": "34d9492d56e2a6451218837dbfa331cecf8d9ba3580aa710aea7a3f79e0f3354",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 2.0386,
+            "c_line": {
+              "position": 284,
+              "snr": 4.7527
+            },
+            "t_line": {
+              "position": 304,
+              "snr": 6.5884,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 20,
+            "num_peaks": 17
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "130.jpg",
+        "sha256": "b349ae9feff178698bc60fa4de4515776ad5aa10f8b8f2a449e4ee44418acaf2",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 0.7413,
+            "c_line": {
+              "position": 352,
+              "snr": 81.9532
+            },
+            "t_line": {
+              "position": 363,
+              "snr": 84.5925,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 11,
+            "num_peaks": 35
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "131.jpg",
+        "sha256": "3aa071dd3112331d951870279bc4aac2c0519f056c6b9e8edd928bc3294d9b6d",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.7825,
+            "c_line": {
+              "position": 150,
+              "snr": 4.7003
+            },
+            "t_line": {
+              "position": 210,
+              "snr": 10.6494,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 60,
+            "num_peaks": 16
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "132.jpg",
+        "sha256": "da1e3e66f9d1979569b4034df90c2fd775f96268ae4ddf4d78f259a783e90fb3",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_그레이": {
+            "noise_sigma": 1.4826,
+            "c_line": {
+              "position": 4,
+              "snr": 38.8361
+            },
+            "t_line": {
+              "position": 14,
+              "snr": 43.2782,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 10,
+            "num_peaks": 16
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "133.jpg",
+        "sha256": "39a191cf9501c24f027ab13973b8a9182310a816427f3d49169cbbfb676bed9a",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 2.3511,
+            "c_line": {
+              "position": 76,
+              "snr": 5.5601
+            },
+            "t_line": {
+              "position": 546,
+              "snr": 15.0647,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 470,
+            "num_peaks": 45
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "134.jpg",
+        "sha256": "28f8102e52a71043ffdb61d0d1ebf626c7144a525050eb73fbf7a5c26704cce3",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.0412,
+            "c_line": {
+              "position": 69,
+              "snr": 12.8278
+            },
+            "t_line": {
+              "position": 198,
+              "snr": 1.214,
+              "detected": false,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 129,
+            "num_peaks": 20
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "135.jpg",
+        "sha256": "34d603036ff94b55b96e809af5168c5e0469b6899d0da5d5d1ff1a9d93e464d9",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.0395,
+            "c_line": {
+              "position": 10,
+              "snr": 4.137
+            },
+            "t_line": {
+              "position": 216,
+              "snr": 5.7678,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 206,
+            "num_peaks": 25
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "136.jpg",
+        "sha256": "e824440ed16cbf7ea293ec911a62fb8b77e2d12ee429230006e4a5436c0634cb",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_그레이": {
+            "noise_sigma": 2.9652,
+            "c_line": {
+              "position": 30,
+              "snr": 7.0811
+            },
+            "t_line": {
+              "position": 68,
+              "snr": 31.7444,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 38,
+            "num_peaks": 9
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "137.jpg",
+        "sha256": "a733406d6e500f0b5eea06673665347232908844a743c5a7a0b0578003316e31",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 1.1065,
+            "c_line": {
+              "position": 146,
+              "snr": 15.7531
+            },
+            "t_line": {
+              "position": 401,
+              "snr": 59.8545,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 255,
+            "num_peaks": 29
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "138.jpg",
+        "sha256": "d59e8181e598aaa768257b7a0342415c4b6e2383567e079ed5b82df22407b5ac",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 5.737,
+            "c_line": {
+              "position": 160,
+              "snr": 4.9323
+            },
+            "t_line": {
+              "position": 184,
+              "snr": 5.0029,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 24,
+            "num_peaks": 8
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "139.jpg",
+        "sha256": "4f95969cf2f5eae156c669ee2baa881add27b2f18916198dded5fec14737437a",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 5.2763,
+            "c_line": {
+              "position": 143,
+              "snr": 4.5016
+            },
+            "t_line": {
+              "position": 163,
+              "snr": 5.5651,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 20,
+            "num_peaks": 8
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "140.jpg",
+        "sha256": "88d2ee79634e1ca3233b88f2ff1b632da56d0f555d15ab20fb43f81c4d0b34ca",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 2.2239,
+            "c_line": {
+              "position": 340,
+              "snr": 1.6788
+            },
+            "t_line": {
+              "position": 363,
+              "snr": 1.7282,
+              "detected": false,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 23,
+            "num_peaks": 24
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "141.jpg",
+        "sha256": "5029ce1683af567438f4c091799c128f04543f2c6b962aa1c7fa11bcd7127550",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.8926,
+            "c_line": {
+              "position": 79,
+              "snr": 1.6834
+            },
+            "t_line": {
+              "position": 279,
+              "snr": 5.7106,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 200,
+            "num_peaks": 18
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "142.jpg",
+        "sha256": "2567354da032a3a4c821aa4a8934c0eef65be26c9a4b27798ad891421664ece1",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.7413,
+            "c_line": {
+              "position": 209,
+              "snr": 6.6622
+            },
+            "t_line": {
+              "position": 265,
+              "snr": 3.8823,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 56,
+            "num_peaks": 30
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "143.jpg",
+        "sha256": "db4d2d35c8c1d60f078955fae1ecaa0b2e75c62406509e3f1757acc1832a33c4",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 0.7413,
+            "c_line": {
+              "position": 8,
+              "snr": 3.025
+            },
+            "t_line": {
+              "position": 320,
+              "snr": 4.8379,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 312,
+            "num_peaks": 21
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "144.jpg",
+        "sha256": "5c934a16282265048454285826b09368eaa06babf14d240401184a147c30d65f",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 8.434,
+            "c_line": {
+              "position": 59,
+              "snr": 2.7198
+            },
+            "t_line": {
+              "position": 132,
+              "snr": 2.8453,
+              "detected": false,
+              "weak": true
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 73,
+            "num_peaks": 3
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "145.jpg",
+        "sha256": "adc76e31c81f8fd385d2fe47e209e5c322c6525996d28558c4830a6f83b328fd",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.1326,
+            "c_line": {
+              "position": 402,
+              "snr": 15.4021
+            },
+            "t_line": {
+              "position": 443,
+              "snr": 33.362,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 41,
+            "num_peaks": 29
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "146.jpg",
+        "sha256": "93e0b134816ad1b9d1d88cde76c5147391cbfffe3239a885e056e5acb7226909",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.2083,
+            "c_line": {
+              "position": 388,
+              "snr": 7.3684
+            },
+            "t_line": {
+              "position": 429,
+              "snr": 30.61,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 41,
+            "num_peaks": 36
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "147.jpg",
+        "sha256": "6f95d6b6c55e34711e645e089424c4db482ff9d85c7a811d46cd3b04c891fc5f",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 1.2445,
+            "c_line": {
+              "position": 138,
+              "snr": 6.9798
+            },
+            "t_line": {
+              "position": 404,
+              "snr": 43.1318,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 266,
+            "num_peaks": 34
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "148.jpg",
+        "sha256": "ba51582ce17b8c275cf02cabb14534cdb25ee02e2f1d982db89c7d4045fa70ee",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.1042,
+            "c_line": {
+              "position": 279,
+              "snr": 9.1541
+            },
+            "t_line": {
+              "position": 365,
+              "snr": 57.3354,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 86,
+            "num_peaks": 28
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "149.jpg",
+        "sha256": "12567ab2c66164308d24ff993fc407f3fa6d55972eb3935853785deac2bbd085",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 1.4826,
+            "c_line": {
+              "position": 174,
+              "snr": 20.5399
+            },
+            "t_line": {
+              "position": 259,
+              "snr": 31.4017,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 85,
+            "num_peaks": 11
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "150.jpg",
+        "sha256": "7eb0bd1263a12307f0d02b5bd64a2040e4738042da3a8ee8260a358be1b39a33",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 7.2983,
+            "c_line": {
+              "position": 16,
+              "snr": 1.6373
+            },
+            "t_line": {
+              "position": 214,
+              "snr": 1.6833,
+              "detected": false,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 198,
+            "num_peaks": 8
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "151.jpg",
+        "sha256": "605696e3570ef3237d637c589edc2d88dd1c12ba31fec05f18f06383bc4d1038",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 2.9652,
+            "c_line": {
+              "position": 162,
+              "snr": 1.5532
+            },
+            "t_line": {
+              "position": 371,
+              "snr": 1.6733,
+              "detected": false,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 209,
+            "num_peaks": 15
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "152.jpg",
+        "sha256": "759c03028ec3d61e26243d7737ef2cb999018d433228fb2b32424d757a3b1819",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 1.2117,
+            "c_line": {
+              "position": 57,
+              "snr": 2.3904
+            },
+            "t_line": {
+              "position": 128,
+              "snr": 4.561,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 71,
+            "num_peaks": 8
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "153.jpg",
+        "sha256": "8a9903f0279df2aa8f1fb05ac085ebd7340cf24d70fc05e600ed0100cc21e229",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 2.7839,
+            "c_line": {
+              "position": 62,
+              "snr": 2.7731
+            },
+            "t_line": {
+              "position": 514,
+              "snr": 14.6575,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 452,
+            "num_peaks": 27
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "154.jpg",
+        "sha256": "cf5f517e22eb4092fbd6a9e0e6f331aa4764d5d48bd3c8f6710f902d064d9cdb",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 2.6541,
+            "c_line": {
+              "position": 372,
+              "snr": 2.712
+            },
+            "t_line": {
+              "position": 495,
+              "snr": 17.837,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 123,
+            "num_peaks": 16
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "155.jpg",
+        "sha256": "24469607b7a992d7e14338f7b49a4d8049fc26f9970dac188e1085e156bdf4d7",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 1.5827,
+            "c_line": {
+              "position": 136,
+              "snr": 8.2614
+            },
+            "t_line": {
+              "position": 436,
+              "snr": 38.6944,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 300,
+            "num_peaks": 30
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "156.jpg",
+        "sha256": "296af8b82610e1deb1b6dc0c5c99777e6f8727fd77a0e7d0f21057bade8b62be",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_그레이": {
+            "noise_sigma": 5.9304,
+            "c_line": {
+              "position": 22,
+              "snr": 11.0281
+            },
+            "t_line": {
+              "position": 152,
+              "snr": 21.315,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 130,
+            "num_peaks": 12
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "157.jpg",
+        "sha256": "c96ef03e67bd67866616f3d92cee3d9ab9c2b8382a5f077b1bc22f9ad1ae3abe",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.1745,
+            "c_line": {
+              "position": 320,
+              "snr": 6.0996
+            },
+            "t_line": {
+              "position": 407,
+              "snr": 41.2817,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 87,
+            "num_peaks": 22
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "158.jpg",
+        "sha256": "f2e20ec25c87a24314a365089f68674f2b7b19fd63cfd9429f5617ed82b16a7f",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 4.2625,
+            "c_line": {
+              "position": 41,
+              "snr": 3.0161
+            },
+            "t_line": {
+              "position": 140,
+              "snr": 12.8804,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 99,
+            "num_peaks": 7
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "159.jpg",
+        "sha256": "f4332f316b6548d3faf064a8cd13af590ca684d8b0dcba1d02251e400ffa9df2",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_그레이": {
+            "noise_sigma": 7.413,
+            "c_line": {
+              "position": 107,
+              "snr": 13.1923
+            },
+            "t_line": {
+              "position": 175,
+              "snr": 15.1138,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 68,
+            "num_peaks": 37
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "160.jpg",
+        "sha256": "95ca847e991e20018f9b5f1be112674f42882c0672385ab59e401059ad699eb0",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 4.4478,
+            "c_line": {
+              "position": 40,
+              "snr": 1.4187
+            },
+            "t_line": {
+              "position": 205,
+              "snr": 15.8797,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 165,
+            "num_peaks": 9
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "161.jpg",
+        "sha256": "100e903a4d0f9bfa41a5a2b3a4c342be20ad8fe12207760b6c99b501da2c1408",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 7.7666,
+            "c_line": {
+              "position": 249,
+              "snr": 1.5476
+            },
+            "t_line": {
+              "position": 307,
+              "snr": 1.2906,
+              "detected": false,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 58,
+            "num_peaks": 18
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "162.jpg",
+        "sha256": "5dae74a4e881e183468f99af52da8553606fa0861376a726562ce27a775f33bd",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 1.4826,
+            "c_line": {
+              "position": 122,
+              "snr": 1.9158
+            },
+            "t_line": {
+              "position": 280,
+              "snr": 10.7681,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 158,
+            "num_peaks": 10
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "163.jpg",
+        "sha256": "f84786bdb31a6dfe53581da2847f2c7d205de568006a15e6dd7213a6f74cd03e",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.1245,
+            "c_line": {
+              "position": 415,
+              "snr": 46.8398
+            },
+            "t_line": {
+              "position": 439,
+              "snr": 20.9167,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 24,
+            "num_peaks": 24
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "164.jpg",
+        "sha256": "6a20866438d0e7c64a520ab5ecb026ba638229431124ef71f2bcc7cd99ca4c83",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 0.7413,
+            "c_line": {
+              "position": 371,
+              "snr": 9.6102
+            },
+            "t_line": {
+              "position": 427,
+              "snr": 23.1045,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 56,
+            "num_peaks": 27
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "165.jpg",
+        "sha256": "2a0d5244ed0a0fa7e032c4521fb0778b246ef625e88cc17ef56111ae2fccdd4e",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 1.764,
+            "c_line": {
+              "position": 150,
+              "snr": 6.9265
+            },
+            "t_line": {
+              "position": 437,
+              "snr": 26.8026,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 287,
+            "num_peaks": 33
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "166.jpg",
+        "sha256": "1ed8ea61b3bfb08c569c7d8abb83059b70aef232671292b7016ba28a44a9a748",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.1366,
+            "c_line": {
+              "position": 279,
+              "snr": 5.6811
+            },
+            "t_line": {
+              "position": 358,
+              "snr": 41.5851,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 79,
+            "num_peaks": 28
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "75.jpg",
+        "sha256": "4f6468163867635c53676c4e0b6bb721588cb1094df3713fce45dd9ee8878aa8",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 2.9652,
+            "c_line": {
+              "position": 94,
+              "snr": 1.7669
+            },
+            "t_line": {
+              "position": 605,
+              "snr": 2.3822,
+              "detected": false,
+              "weak": true
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 511,
+            "num_peaks": 32
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "76.jpg",
+        "sha256": "73fcc440339103e3e8c1750c43140dd8cc7e89e3818f246decc1a9c3ca64b413",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.5608,
+            "c_line": {
+              "position": 43,
+              "snr": 5.7013
+            },
+            "t_line": {
+              "position": 80,
+              "snr": 3.9106,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 37,
+            "num_peaks": 25
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "77.jpg",
+        "sha256": "5e1401b8687db1d9678bef40770f4e8d62b68710d3a1006754a71d536adfc94a",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 2.2239,
+            "c_line": {
+              "position": 442,
+              "snr": 3.5108
+            },
+            "t_line": {
+              "position": 595,
+              "snr": 2.83,
+              "detected": false,
+              "weak": true
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 153,
+            "num_peaks": 26
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "78.jpg",
+        "sha256": "785fc56f7f05ab5435770999ccba2646a38359618897410b0ec36b415e0b3338",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 1.5507,
+            "c_line": {
+              "position": 22,
+              "snr": 1.3018
+            },
+            "t_line": {
+              "position": 84,
+              "snr": 1.2044,
+              "detected": false,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 62,
+            "num_peaks": 5
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "79.jpg",
+        "sha256": "6b0d2c70d10a51e5401b33036ab8bc2edf623acfbd813edbc1f9e763d00cf7f3",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 1.1892,
+            "c_line": {
+              "position": 17,
+              "snr": 16.3574
+            },
+            "t_line": {
+              "position": 68,
+              "snr": 8.0993,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 51,
+            "num_peaks": 7
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "80.jpg",
+        "sha256": "f68eed6ef6abc071de94e430eae82eabbd3ca046c26b9389280263743d6a3186",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.6226,
+            "c_line": {
+              "position": 426,
+              "snr": 1.8452
+            },
+            "t_line": {
+              "position": 658,
+              "snr": 2.9149,
+              "detected": false,
+              "weak": true
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 232,
+            "num_peaks": 31
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "81.jpg",
+        "sha256": "75cbba58b503e23932cf84af6c44598fa08223e917f6efc55fb0f080d333f306",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 2.9525,
+            "c_line": {
+              "position": 161,
+              "snr": 2.4129
+            },
+            "t_line": {
+              "position": 431,
+              "snr": 1.9723,
+              "detected": false,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 270,
+            "num_peaks": 44
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "82.jpg",
+        "sha256": "824d5ece69fbc4c2bc09c0fb8c41af838889c7711c0acbdf91f094c0545fbd47",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.343,
+            "c_line": {
+              "position": 8,
+              "snr": 2.2244
+            },
+            "t_line": {
+              "position": 561,
+              "snr": 1.9599,
+              "detected": false,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 553,
+            "num_peaks": 32
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "83.jpg",
+        "sha256": "0873454eca1f275897d9dbfdb26c0eccad7423c6b319ff4f60606feb67ed8b3d",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 1.053,
+            "c_line": {
+              "position": 389,
+              "snr": 6.5563
+            },
+            "t_line": {
+              "position": 566,
+              "snr": 6.9635,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 177,
+            "num_peaks": 29
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "84.jpg",
+        "sha256": "84ee525df76ba0693329856894954907c51dfb738faefc8a849a73e0266103bb",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 3.7065,
+            "c_line": {
+              "position": 133,
+              "snr": 13.6256
+            },
+            "t_line": {
+              "position": 221,
+              "snr": 10.3612,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 88,
+            "num_peaks": 23
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "85.jpg",
+        "sha256": "18c415d29600d8c55475510d95f8135887102805a0c6ae4ee9ca6229eadd8d39",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 1.6677,
+            "c_line": {
+              "position": 63,
+              "snr": 1.1627
+            },
+            "t_line": {
+              "position": 194,
+              "snr": 3.299,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 131,
+            "num_peaks": 5
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "86.jpg",
+        "sha256": "309989b90e2ccd76ec3d3aea48e20aef7fb50681ac594228bbbdb0793290e7f8",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.5656,
+            "c_line": {
+              "position": 32,
+              "snr": 4.4317
+            },
+            "t_line": {
+              "position": 237,
+              "snr": 5.1934,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 205,
+            "num_peaks": 29
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "87.jpg",
+        "sha256": "42a281b2b65a259c3113682d6f454c0b6681a551b864f2bbdba83a11b3e7e96d",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.825,
+            "c_line": {
+              "position": 21,
+              "snr": 9.3844
+            },
+            "t_line": {
+              "position": 124,
+              "snr": 5.1374,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 103,
+            "num_peaks": 9
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "88.jpg",
+        "sha256": "8d1c857bababc75e7f17bf522ae8c055ee80c932996e9217da464edf9b7c3703",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 2.0432,
+            "c_line": {
+              "position": 48,
+              "snr": 2.2354
+            },
+            "t_line": {
+              "position": 330,
+              "snr": 2.5981,
+              "detected": false,
+              "weak": true
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 282,
+            "num_peaks": 19
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "89.jpg",
+        "sha256": "253556d4b5802a2111666f89af82ab28696d92d3a84f7d664c9ab5844f7e7430",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.3496,
+            "c_line": {
+              "position": 323,
+              "snr": 24.6848
+            },
+            "t_line": {
+              "position": 331,
+              "snr": 20.1706,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 8,
+            "num_peaks": 20
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "90.jpg",
+        "sha256": "de76489808f535721983acc371b42c6c1dec91f715dae6352c21b548c4002b43",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 1.4826,
+            "c_line": {
+              "position": 269,
+              "snr": 9.326
+            },
+            "t_line": {
+              "position": 278,
+              "snr": 7.2101,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 9,
+            "num_peaks": 21
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "91.jpg",
+        "sha256": "82f3cbeb9431cc202fc7f859f711816b997f7ea1b9d3d4c0efb1581a5846b892",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 2.2239,
+            "c_line": {
+              "position": 238,
+              "snr": 6.9003
+            },
+            "t_line": {
+              "position": 500,
+              "snr": 17.1854,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 262,
+            "num_peaks": 19
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "92.jpg",
+        "sha256": "9035a250e9b7cf58fd403635069fafd98ff5987fffa354dadf967c9d6868d9f7",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.4951,
+            "c_line": {
+              "position": 469,
+              "snr": 12.8318
+            },
+            "t_line": {
+              "position": 491,
+              "snr": 14.3204,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 22,
+            "num_peaks": 23
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "93.jpg",
+        "sha256": "58895b4b3410c1179886e3f2746822bb306b69851d4c852ae280ec996748c57f",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 2.2239,
+            "c_line": {
+              "position": 503,
+              "snr": 17.0214
+            },
+            "t_line": {
+              "position": 556,
+              "snr": 18.8949,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 53,
+            "num_peaks": 25
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "94.jpg",
+        "sha256": "822ee9f2c13c6a15287ddc8832addde3f0d516e44ba04cec782ab4a918cee8bd",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.6493,
+            "c_line": {
+              "position": 278,
+              "snr": 62.8576
+            },
+            "t_line": {
+              "position": 288,
+              "snr": 63.0952,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 10,
+            "num_peaks": 24
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "95.jpg",
+        "sha256": "ee6a1dfb62cc627f3112854326ccc332b91559e357e22a47a6918d3640ecc676",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.2692,
+            "c_line": {
+              "position": 546,
+              "snr": 32.7775
+            },
+            "t_line": {
+              "position": 565,
+              "snr": 30.1313,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 19,
+            "num_peaks": 18
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "96.jpg",
+        "sha256": "67da1da21914a2438d6f54caf87aa1be12296c49bb40bbaf16dbf7da458df77f",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "단일라인_컬러": {
+            "noise_sigma": 2.2239,
+            "c_line": {
+              "position": 141,
+              "snr": 3.3169
+            },
+            "t_line": {
+              "position": 157,
+              "snr": 3.0581,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 16,
+            "num_peaks": 9
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "97.jpg",
+        "sha256": "06c7926b5be2a108934e5712c05fd4d2519d933e3387de31111c796d40a7b49c",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 0.7502,
+            "c_line": {
+              "position": 107,
+              "snr": 5.8851
+            },
+            "t_line": {
+              "position": 157,
+              "snr": 7.0578,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": false,
+            "peak_separation_px": 50,
+            "num_peaks": 2
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "98.jpg",
+        "sha256": "f104335d451e161ed62a552f80f6cb41148f27ee48f3cd61047d4a4a47fc0723",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.3233,
+            "c_line": {
+              "position": 179,
+              "snr": 3.8245
+            },
+            "t_line": {
+              "position": 403,
+              "snr": 10.7053,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 224,
+            "num_peaks": 29
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "99.jpg",
+        "sha256": "a0b2ca102f2a3c0249d1e4839763a158bd427381b616d9d34b40899199c7168f",
+        "width": 1280,
+        "height": 720,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_컬러": {
+            "noise_sigma": 0.4018,
+            "c_line": {
+              "position": 116,
+              "snr": 3.6784
+            },
+            "t_line": {
+              "position": 420,
+              "snr": 6.9741,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 304,
+            "num_peaks": 25
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "crop.jpeg",
+        "sha256": "18a39d35ee0fe0215896372d607d4f19388d8ed1f558ede998524d98b3d49af6",
+        "width": 720,
+        "height": 480,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 0.2868,
+            "c_line": {
+              "position": 109,
+              "snr": 442.837
+            },
+            "t_line": {
+              "position": 215,
+              "snr": 174.0985,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 106,
+            "num_peaks": 9
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      },
+      {
+        "file": "four_spot_reference.png",
+        "sha256": "6d2d77b0d5d6108406373f2d071cee3a51e64a6836c0366509041e0772843b4f",
+        "width": 820,
+        "height": 768,
+        "b1_frame_matches": true,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 0.2045,
+            "c_line": {
+              "position": 228,
+              "snr": 6.1028
+            },
+            "t_line": {
+              "position": 437,
+              "snr": 7.1829,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 209,
+            "num_peaks": 13
+          }
+        },
+        "b2_hold": "UNVERIFIED_FRAME",
+        "b1_reference_cpu": {
+          "left_C": {
+            "score": 1.0,
+            "present": true
+          },
+          "left_T": {
+            "score": 1.0,
+            "present": true
+          },
+          "right_C": {
+            "score": 1.0,
+            "present": true
+          },
+          "right_T": {
+            "score": 0.9999999999999998,
+            "present": true
+          }
+        }
+      },
+      {
+        "file": "frame-20260311_151636.jpeg",
+        "sha256": "9bdada52d42d7ddd9012f0f27009516e66a5edddd9d5cc730c28329ffc7e11cc",
+        "width": 2592,
+        "height": 4608,
+        "b1_frame_matches": false,
+        "b0_channels": {
+          "면적평균_그레이": {
+            "noise_sigma": 0.0859,
+            "c_line": {
+              "position": 1045,
+              "snr": 656.6629
+            },
+            "t_line": {
+              "position": 1152,
+              "snr": 300.4257,
+              "detected": true,
+              "weak": false
+            },
+            "h1_split_valid": true,
+            "peak_separation_px": 107,
+            "num_peaks": 95
+          }
+        },
+        "b2_hold": "LOSSY_JPEG"
+      }
+    ]
+  }
+}

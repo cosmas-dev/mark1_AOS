@@ -15,6 +15,8 @@ add_library(
     SHARED
         android_jni/src/ivd_strip_analyzer.cpp
         android_jni/src/ivd_strip_analyzer_c_api.cpp
+        android_jni/s1_alignment.cpp
+        android_jni/s2_photometry.cpp
         android_jni/native_bridge.cpp
 )
 
@@ -41,3 +43,7 @@ target_link_options(
     PRIVATE
         -Wl,-z,max-page-size=16384
 )
+
+if(MARK1_GEMMA_SOURCE)
+    add_subdirectory("../../shadow/cpp" shadow-gemma)
+endif()

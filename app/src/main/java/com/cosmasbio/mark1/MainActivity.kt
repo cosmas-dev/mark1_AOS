@@ -6,6 +6,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import com.cosmasbio.mark1.ui.LocationPermissionBridge
 import com.cosmasbio.mark1.ui.Mark1App
+import com.cosmasbio.mark1.ui.theme.DesignScale
 import com.cosmasbio.mark1.ui.theme.IotAppTheme
 
 // BiometricPrompt 가 FragmentActivity 를 요구하므로 ComponentActivity 대신 상속한다.
@@ -19,7 +20,9 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             IotAppTheme {
-                Mark1App()
+                DesignScale {
+                    Mark1App()
+                }
             }
         }
     }

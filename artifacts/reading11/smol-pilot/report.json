@@ -1,0 +1,41 @@
+{
+  "snapshot": "/Users/siwoo/AndroidStudioProjects/mark1_native/build/reading11/models/SmolVLM2-500M-Video-Instruct/4cde9d208e19519c36917aa170fffc7e381aa0ad",
+  "model_type": "smolvlm",
+  "input_sha256": "6bc06e12f15d3f26bdf50e62d497434956ce829b371a1ad0436e707a187cb7a7",
+  "split": "validation",
+  "epochs": 1,
+  "device": "cpu",
+  "torch": "2.9.0",
+  "train_images": 8,
+  "training_ids": [
+    "D0176",
+    "D0240",
+    "D0367",
+    "D0366",
+    "D0231",
+    "D0114",
+    "D0060",
+    "D0029"
+  ],
+  "evaluation_ids": [
+    "D0181",
+    "D0080",
+    "D0185",
+    "D0285",
+    "D0468"
+  ],
+  "base": {
+    "generated": 4,
+    "held": 1,
+    "exact_matches": 0
+  },
+  "trainable_parameters": 819200,
+  "total_parameters": 508301504,
+  "adapted_projections": 64,
+  "adapter_sha256": "ab3e8a4d52e06f9c4908b9bfd64b559bd1e81a372bba31123ed1c512f03cc3aa",
+  "adapted": {
+    "generated": 4,
+    "held": 1,
+    "exact_matches": 0
+  }
+}

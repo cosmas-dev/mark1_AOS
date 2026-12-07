@@ -5,8 +5,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,13 +21,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -45,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cosmasbio.mark1.R
+import com.cosmasbio.mark1.model.ExamHistoryQuery
 import com.cosmasbio.mark1.model.ExamHistoryRow
 import java.time.Instant
 import java.time.LocalDate
@@ -52,14 +59,14 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val DiagnosisMgmtTop = Color(0xFFEFF3F6)
-private val DiagnosisMgmtBottom = Color(0xFFD5DDE4)
+private val DiagnosisMgmtTop = Color(0xFFE8EEF2) // 홈 배경 bg-3
+private val DiagnosisMgmtBottom = Color(0xFFBBC5CC) // 홈 배경 bg-4
 private val DiagnosisMgmtInk = Color(0xFF16181A)
 private val DiagnosisMgmtSubText = Color(0xFF868D93)
 
 @Composable
 fun DiagnosisManagementScreen(
-    examHistory: List<ExamHistoryRow>,
+    loadHistory: ExamHistoryLoader,
     onMenuClick: () -> Unit,
     onNotificationClick: () -> Unit,
     onCreateClick: () -> Unit,
@@ -71,23 +78,32 @@ fun DiagnosisManagementScreen(
     modifier: Modifier = Modifier,
 ) {
     // 홈 화면과 동일한 비율로 하단 내비게이션 크기를 맞추기 위한 값 (디자인 기준 360dp).
-    val scale = LocalConfiguration.current.screenWidthDp.dp / 360.dp
+    val scale = com.cosmasbio.mark1.ui.theme.DESIGN_WIDTH_DP / 360f
+    val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    Column(
+    val listState = rememberLazyListState()
+    val history = rememberExamHistory(ExamHistoryQuery(), listState, loadHistory)
+
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(DiagnosisMgmtTop, DiagnosisMgmtBottom)))
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
+        Column(Modifier.fillMaxSize()) {
         DiagnosisManagementHeader(onMenuClick = onMenuClick, onNotificationClick = onNotificationClick)
 
-        if (examHistory.isEmpty()) {
+        if (history == null) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        } else if (history.rows.isEmpty()) {
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 28.dp),
+                    .padding(start = 28.dp, end = 28.dp, bottom = 118.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -112,6 +128,7 @@ fun DiagnosisManagementScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp)
+                        .blackButtonShadow(CircleShape)
                         .clip(CircleShape)
                         .background(Color.Black)
                         .clickable(onClick = onCreateClick),
@@ -127,27 +144,24 @@ fun DiagnosisManagementScreen(
             }
         } else {
             Box(modifier = Modifier.weight(1f)) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, top = 18.dp, end = 16.dp, bottom = 128.dp),
                 ) {
-                    Spacer(Modifier.height(18.dp))
-                    examHistory.forEach { row ->
+                    items(history.rows, key = { (if (it.readingRevision == null) "legacy/" else "reader/") + it.captureId }) { row ->
                         DiagnosisManagementCard(row = row, onClick = { onItemClick(row) }, onMoreClick = { onMoreClick(row) })
                         Spacer(Modifier.height(14.dp))
                     }
-                    // 우측 하단 + 버튼에 마지막 카드가 가리지 않도록 여백을 남긴다.
-                    Spacer(Modifier.height(70.dp))
                 }
 
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(end = 20.dp, bottom = 20.dp)
-                        .size(70.dp)
-                        .shadow(9.dp, CircleShape)
+                        // Figma 댓글(#133): + 버튼 아래 끝이 하단 내비게이션 윗면에서 24 위. 내비게이션 윗면은 화면 아래에서 32+72.
+                        .padding(end = 20.dp, bottom = (32.dp - navigationBarInset).coerceAtLeast(0.dp) + 72.dp + 24.dp)
+                        .size(56.dp)
+                        .blackButtonShadow(CircleShape)
                         .clip(CircleShape)
                         .background(Color.Black)
                         .clickable(onClick = onCreateClick),
@@ -157,26 +171,22 @@ fun DiagnosisManagementScreen(
                         imageVector = Icons.Rounded.Add,
                         contentDescription = stringResource(R.string.diag_mgmt_add_content_description),
                         tint = Color.White,
-                        modifier = Modifier.size(39.dp),
+                        modifier = Modifier.size(36.dp),
                     )
                 }
             }
         }
 
-        Spacer(Modifier.height(14.dp))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            BottomNavigation(
-                onHomeClick = onHomeClick,
-                onChecklistClick = {},
-                onDocumentClick = onDocumentClick,
-                onSettingsClick = onSettingsClick,
-                selected = BottomNavKey.Checklist,
-                scale = scale,
-                // 홈 화면과 동일하게 좌우 여백 20dp씩(화면 폭 360dp 기준 320dp)으로 맞춘다.
-                modifier = Modifier.width(320.dp * scale),
-            )
         }
-        Spacer(Modifier.height(10.dp))
+
+        // 하단 내비게이션은 카드 목록 위에 떠 있고, 카드는 화면 맨 아래까지 이어져 내비게이션 뒤로 스크롤된다.
+        FloatingBottomNavigation(
+            selected = BottomNavKey.Checklist,
+            onHomeClick = onHomeClick,
+            onChecklistClick = {},
+            onDocumentClick = onDocumentClick,
+            onSettingsClick = onSettingsClick,
+        )
     }
 }
 
@@ -207,17 +217,11 @@ private fun DiagnosisManagementCard(row: ExamHistoryRow, onClick: () -> Unit, on
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 10.dp,
-                shape = RoundedCornerShape(30.dp),
-                ambientColor = Color.Black.copy(alpha = .13f),
-                spotColor = Color.Black.copy(alpha = .18f),
-            )
-            .clip(RoundedCornerShape(30.dp))
-            .background(Color.White.copy(alpha = .65f))
-            .border(1.dp, Color.White.copy(alpha = .88f), RoundedCornerShape(30.dp))
+            // Figma 카드: 모서리 20, 흰색 80%→40% 그라데이션, 그림자 X0 Y4 블러 8 검정 8%.
+            .figmaCardBackground(20.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 25.dp, vertical = 23.dp),
+            // iOS 와 같은 카드 안쪽 여백 16.
+            .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Column(modifier = Modifier.weight(1f)) {
@@ -254,30 +258,36 @@ private fun DiagnosisManagementCard(row: ExamHistoryRow, onClick: () -> Unit, on
                 Text(
                     text = row.personName.ifBlank { stringResource(R.string.diag_mgmt_no_name) },
                     color = Color(0xFF151719),
-                    fontSize = 28.sp,
-                    lineHeight = 32.sp,
+                    fontSize = 24.sp,
+                    lineHeight = 29.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .size(50.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = .92f))
-                    .clickable(onClick = onMoreClick),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.MoreHoriz,
-                    contentDescription = stringResource(R.string.diag_mgmt_more_content_description),
-                    tint = Color.Black,
-                    modifier = Modifier.size(27.dp),
-                )
+            if (row.readingRevision == null) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = .92f))
+                        .clickable(onClick = onMoreClick),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreHoriz,
+                        contentDescription = stringResource(R.string.diag_mgmt_more_content_description),
+                        tint = Color.Black,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
 
         Spacer(Modifier.height(13.dp))
+        if (row.readingRevision != null) {
+            ReadingHistorySummary(row)
+            return@Column
+        }
         DiagnosisManagementDetailRow(label = stringResource(R.string.diag_mgmt_type_label), value = row.diagnosisType.ifBlank { "-" })
         Spacer(Modifier.height(8.dp))
         DiagnosisManagementDetailRow(label = stringResource(R.string.diag_mgmt_items_label), value = row.diagnosisItems.ifBlank { "-" })
@@ -287,12 +297,12 @@ private fun DiagnosisManagementCard(row: ExamHistoryRow, onClick: () -> Unit, on
 @Composable
 private fun DiagnosisManagementDetailRow(label: String, value: String) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = DiagnosisMgmtInk, fontSize = 17.sp)
+        Text(label, color = DiagnosisMgmtInk, fontSize = 14.sp)
         Spacer(Modifier.weight(1f))
         Text(
             text = value,
             color = DiagnosisMgmtSubText,
-            fontSize = 17.sp,
+            fontSize = 14.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.End,

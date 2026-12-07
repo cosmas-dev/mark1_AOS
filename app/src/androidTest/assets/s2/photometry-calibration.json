@@ -1,0 +1,19 @@
+{
+  "version": "test-s2-1",
+  "lot": 1,
+  "panel": "test-panel",
+  "calibrationId": 1,
+  "alignmentVersion": "synthetic-1",
+  "lanes": [
+    {"id": "L1", "analyte": "THC", "control": {"x": 230, "y": 290}, "test": {"x": 230, "y": 610}},
+    {"id": "L2", "analyte": "FYL", "control": {"x": 540, "y": 290}, "test": {"x": 540, "y": 610}}
+  ],
+  "radii": {"spot": 8, "ringInner": 13, "ringOuter": 19},
+  "absentControlContrast": 0.005,
+  "minControlContrast": 0.08,
+  "minBackground": 0.25,
+  "maxBackground": 1.25,
+  "maxBackgroundSd": 0.04,
+  "bubbleContrast": 0.125,
+  "minBubblePixels": 8
+}

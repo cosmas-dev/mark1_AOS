@@ -40,7 +40,7 @@ class AuthRepository(private val db: Mark1Database) {
             AccountEntity(
                 accountId = UUID.randomUUID().toString(),
                 email = TEST_EMAIL,
-                displayName = "코스마스",
+                displayName = "COSMAS",
                 passwordHash = PasswordHasher.hash(TEST_PASSWORD, salt),
                 passwordSalt = salt,
                 passwordIterations = PasswordHasher.DEFAULT_ITERATIONS,

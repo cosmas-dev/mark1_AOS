@@ -42,7 +42,7 @@ fun NotificationsScreen(
     modifier: Modifier = Modifier,
 ) {
     // 홈 화면과 같은 비율로 상단 버튼 크기·여백을 맞추기 위한 값 (디자인 기준 360dp).
-    val scale = LocalConfiguration.current.screenWidthDp.dp / 360.dp
+    val scale = com.cosmasbio.mark1.ui.theme.DESIGN_WIDTH_DP / 360f
 
     Column(
         modifier = modifier
@@ -88,15 +88,10 @@ private fun NotificationsHeader(onBack: () -> Unit, scale: Float = 1f) {
     ) {
         // 디자인은 기존 그대로(흰색 배경 + 그림자만 있는 단순한 원형 버튼) 유지하고,
         // 다른 화면과 같은 위치·크기가 되도록 여백/사이즈만 맞춘다.
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .size(40.dp * scale)
-                .shadow(5.dp, CircleShape)
-                .clip(CircleShape)
-                .background(Color.White)
-                .clickable(onClick = onBack),
-            contentAlignment = Alignment.Center,
+        FigmaCircleButton(
+            onClick = onBack,
+            modifier = Modifier.align(Alignment.CenterStart),
+            size = 40.dp * scale,
         ) {
             Icon(
                 imageVector = Icons.Rounded.ChevronLeft,

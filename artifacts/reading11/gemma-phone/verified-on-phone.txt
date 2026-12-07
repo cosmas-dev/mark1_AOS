@@ -1,0 +1,4 @@
+base-Q4_K_M.gguf: OK
+mmproj-q8.gguf: OK
+explain-lora.gguf: OK
+llama-mtmd-cli: OK

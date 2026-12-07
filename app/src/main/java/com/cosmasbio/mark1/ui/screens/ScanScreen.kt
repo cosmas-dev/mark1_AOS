@@ -1,6 +1,7 @@
 package com.cosmasbio.mark1.ui.screens
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -18,6 +19,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,9 +67,9 @@ import androidx.compose.ui.unit.sp
 import com.cosmasbio.mark1.R
 import kotlinx.coroutines.delay
 
-private val ScanTop = Color(0xFFE8F0F5)
-private val ScanBottom = Color(0xFFC5D1D9)
-private val ScanInk = Color(0xFF202326)
+private val ScanTop = Color(0xFFE8EEF2)
+private val ScanBottom = Color(0xFFBBC5CC)
+private val ScanInk = Color(0xFF1E2022)
 private val ScanBlue = Color(0xFF91A3C3)
 
 @Composable
@@ -89,6 +94,10 @@ fun ScanScreen(
         }
     }
 
+    // Figma 시안(리더기 시연_영문, 412px 폭)의 값을 그대로 쓴다. 시안의 y 좌표는 화면 맨 위(상태 표시줄 포함)가 기준이다.
+    val statusInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -99,11 +108,13 @@ fun ScanScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp),
+                // 시안: 헤더 Top 48, 좌우 16.
+                .padding(start = 16.dp, end = 16.dp, top = (48.dp - statusInset).coerceAtLeast(0.dp)),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ScanHeader(onClose = onClose)
-            Spacer(Modifier.height(40.dp))
+            // 시안: 제목 Top 136. Title 1: Pretendard Bold 24, 줄 높이 125%.
+            Spacer(Modifier.height(24.dp))
 
             Text(
                 text = if (scanComplete) {
@@ -113,42 +124,74 @@ fun ScanScreen(
                 },
                 color = ScanInk,
                 fontSize = 24.sp,
-                lineHeight = 35.sp,
+                lineHeight = 30.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
+            // 시안 Body 2: Pretendard Regular 14, 줄 높이 180%.
             Text(
-                text = if (scanComplete) "" else stringResource(R.string.scan_time_estimate),
+                text = if (scanComplete) stringResource(R.string.scan_complete_subtitle) else stringResource(R.string.scan_time_estimate),
                 color = ScanInk,
-                fontSize = 18.sp,
+                fontSize = 14.sp,
+                lineHeight = 25.2.sp,
             )
-
-            Spacer(Modifier.weight(1f))
-            AnimatedKit(
-                scanComplete = scanComplete,
-                interactionBoost = interactionBoost,
-                onTap = {
-                    if (!scanComplete) interactionBoost = true
-                },
-            )
-            Spacer(Modifier.height(30.dp))
-
-            Text(
-                text = if (scanComplete) stringResource(R.string.scan_status_complete) else stringResource(R.string.scan_status_scanning),
-                color = Color(0xFF7D8589),
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.weight(1f))
-
-            ScanActions(
-                enabled = scanComplete,
-                onCancel = onCancel,
-                onContinue = onContinue,
-            )
-            Spacer(Modifier.height(20.dp))
         }
+
+        // 시안(06_Scan_loding): 키트 그림 높이 296.29, 위쪽 끝 281.75(중심 약 430).
+        // 스캔 완료(07_Scan_complete)에서도 키트 위쪽 끝을 같은 자리에 둔다(요청: 06 에 맞춤).
+        val kitCenter = 430.dp
+        AnimatedKit(
+            scanComplete = scanComplete,
+            interactionBoost = interactionBoost,
+            onTap = {
+                if (!scanComplete) interactionBoost = true
+            },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = (kitCenter - 150.dp - statusInset).coerceAtLeast(0.dp)),
+        )
+
+        // 시안(07_Scan_complete): 키트 아래 "2 types / Drug test kit" 안내. Pretendard Medium 14, 줄 높이 150%, 가운데 정렬, 위에서 592.5.
+        if (scanComplete) {
+            Text(
+                text = stringResource(R.string.scan_kit_caption),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = (592.5.dp - statusInset).coerceAtLeast(0.dp)),
+                color = Color(0xFF757B80),
+                fontSize = 14.sp,
+                lineHeight = 21.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+            )
+        }
+
+        // 시안: 상태 문구("Scanning..." / "Scan complete") 위쪽이 화면 위에서 722(높이 25). Title 2: Pretendard Bold 20.
+        Text(
+            text = if (scanComplete) stringResource(R.string.scan_status_complete) else stringResource(R.string.scan_status_scanning),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = (722.dp - statusInset).coerceAtLeast(0.dp)),
+            color = Color(0xFF757B80),
+            fontSize = 20.sp,
+            lineHeight = 25.sp,
+            fontWeight = FontWeight.Bold,
+        )
+
+        ScanActions(
+            enabled = scanComplete,
+            onCancel = onCancel,
+            onContinue = onContinue,
+            // 시안: 버튼 높이 56, 좌우 16, 아래쪽은 화면 아래에서 39(시스템 내비게이션 바가 있으면 그만큼 뺀다).
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = (39.dp - navInset).coerceAtLeast(16.dp),
+                ),
+        )
     }
 }
 
@@ -157,6 +200,7 @@ private fun AnimatedKit(
     scanComplete: Boolean,
     interactionBoost: Boolean,
     onTap: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val transition = rememberInfiniteTransition(label = "kit_scan")
     val lightSweep by transition.animateFloat(
@@ -178,9 +222,9 @@ private fun AnimatedKit(
         label = "scan_pulse",
     )
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .height(380.dp)
+            .height(300.dp)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -188,27 +232,12 @@ private fun AnimatedKit(
             ),
         contentAlignment = Alignment.Center,
     ) {
-//        Canvas(Modifier.fillMaxSize()) {
-//            val center = Offset(size.width / 2f, size.height / 2f)
-//            val ringColor = ScanBlue.copy(alpha = if (scanComplete) .25f else .16f + pulse * .16f)
-//
-//            listOf(88f, 132f, 176f).forEach { radius ->
-//                drawOval(
-//                    color = ringColor,
-//                    topLeft = Offset(center.x - radius, center.y - radius * .35f),
-//                    size = androidx.compose.ui.geometry.Size(radius * 2f, radius * .70f),
-//                    style = Stroke(width = 3f, cap = StrokeCap.Round),
-//                )
-//            }
-//
-//        }
-
         Image(
             painter = painterResource(R.drawable.kit),
             contentDescription = stringResource(R.string.scan_kit_content_description),
             contentScale = ContentScale.Fit,
             modifier = Modifier
-                .height(325.dp)
+                .height(297.dp)
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
@@ -231,31 +260,53 @@ private fun AnimatedKit(
                     }
                 },
         )
+
+        // 시안(06/07): 키트를 둘러싼 타원 궤도 3개와 점 3개. 색은 모두 #5A6C7E 5%.
+        // 위쪽(뒤쪽) 호는 키트에 가려져 가운데가 끊기고, 아래쪽(앞쪽) 호는 키트 앞을 그대로 지난다.
+        // 좌표는 키트 중심(화면 위에서 420 기준)에서의 거리이며 키트와 함께 움직인다.
+        Canvas(Modifier.fillMaxSize()) {
+            val orbitColor = Color(0xFF5A6C7E).copy(alpha = .05f)
+            val strokeWidth = 2.dp.toPx()
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            // (바깥 폭, 바깥 높이, 중심 y 오프셋, 끊기는 구간 절반 폭) — 단위 dp
+            listOf(
+                floatArrayOf(210f, 73.96f, -87f, 50f),
+                floatArrayOf(242f, 85.23f, 1.6f, 57f),
+                floatArrayOf(222f, 78.19f, 95.6f, 52f),
+            ).forEach { (w, h, dy, gap) ->
+                val rx = (w / 2f - 1f).dp.toPx()
+                val ry = (h / 2f - 1f).dp.toPx()
+                val top = Offset(cx - rx, cy + dy.dp.toPx() - ry)
+                val oval = androidx.compose.ui.geometry.Size(rx * 2f, ry * 2f)
+                val stroke = Stroke(width = strokeWidth)
+                val edge = Math.toDegrees(kotlin.math.acos((gap.dp.toPx() / rx).toDouble())).toFloat()
+                drawArc(orbitColor, 0f, 180f, false, top, oval, style = stroke)
+                drawArc(orbitColor, 180f, edge, false, top, oval, style = stroke)
+                drawArc(orbitColor, 360f - edge, edge, false, top, oval, style = stroke)
+            }
+            listOf(79f to -63f, -76f to 32f, -71f to 124f).forEach { (dx, dy) ->
+                drawCircle(orbitColor, radius = 8.dp.toPx(), center = Offset(cx + dx.dp.toPx(), cy + dy.dp.toPx()))
+            }
+        }
     }
 }
 
 @Composable
 private fun ScanHeader(onClose: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(72.dp)) {
+    // 시안: 헤더 높이 64, 제목 Pretendard Bold 18(#0D0D0D), 닫기 버튼 40x40.
+    Box(Modifier.fillMaxWidth().height(64.dp)) {
         Text(
             text = stringResource(R.string.scan_header_title),
             modifier = Modifier.align(Alignment.Center),
-            color = Color.Black,
-            fontSize = 20.sp,
+            color = Color(0xFF0D0D0D),
+            fontSize = 18.sp,
+            lineHeight = 22.5.sp,
             fontWeight = FontWeight.Bold,
         )
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .size(48.dp)
-                .shadow(8.dp, CircleShape)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = .72f))
-                .border(1.dp, Color.White.copy(alpha = .88f), CircleShape)
-                .clickable(onClick = onClose),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Rounded.Close, stringResource(R.string.scan_close_content_description), Modifier.size(28.dp), Color.Black)
+        FigmaCircleButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterEnd)) {
+            // 시안: X 모양 14 (#0D0D0D). Material Close 는 24 칸 안에서 14 를 쓴다.
+            FigmaCloseIcon()
         }
     }
 }
@@ -265,32 +316,35 @@ private fun ScanActions(
     enabled: Boolean,
     onCancel: () -> Unit,
     onContinue: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val continueColor by animateColorAsState(
         targetValue = if (enabled) Color.Black else Color(0xFFA5A5A5),
         label = "continue_color",
     )
+    // 시안: 버튼 높이 56, 취소 100 · 간격 12 · 나머지는 분석 시작 버튼. 글자 Button 1: Pretendard Bold 16.
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
             modifier = Modifier
-                .height(64.dp)
-                .weight(.34f)
-                .shadow(8.dp, RoundedCornerShape(32.dp))
-                .clip(RoundedCornerShape(32.dp))
+                .height(56.dp)
+                .width(100.dp)
+                .figmaShadow(RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(28.dp))
                 .background(Color.White.copy(alpha = .82f))
                 .clickable(onClick = onCancel),
             contentAlignment = Alignment.Center,
         ) {
-            Text(stringResource(R.string.scan_cancel_button), color = ScanInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.scan_cancel_button), color = ScanInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
         Box(
             modifier = Modifier
-                .height(64.dp)
-                .weight(.66f)
-                .clip(RoundedCornerShape(32.dp))
+                .height(56.dp)
+                .weight(1f)
+                .then(if (enabled) Modifier.blackButtonShadow(RoundedCornerShape(28.dp)) else Modifier)
+                .clip(RoundedCornerShape(28.dp))
                 .background(continueColor)
                 .clickable(enabled = enabled, onClick = onContinue),
             contentAlignment = Alignment.Center,
@@ -298,7 +352,7 @@ private fun ScanActions(
             Text(
                 stringResource(R.string.scan_continue_button),
                 color = if (enabled) Color.White else Color.White.copy(alpha = .38f),
-                fontSize = 18.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
             )
         }

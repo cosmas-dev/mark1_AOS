@@ -1,0 +1,17 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Mark1 04 Reader Input" type="GradleRunConfiguration" factoryName="Gradle">
+    <ExternalSystemSettings>
+      <option name="externalProjectPath" value="$PROJECT_DIR$" />
+      <option name="externalSystemIdString" value="GRADLE" />
+      <option name="taskNames">
+        <list>
+          <option value=":app:assembleRelease" />
+          <option value=":app:testReleaseUnitTest" />
+          <option value=":app:connectedDebugAndroidTest" />
+        </list>
+      </option>
+      <option name="scriptParameters" value="-PofflineDemo=false -Pandroid.testInstrumentationRunnerArguments.class=com.cosmasbio.mark1.data.KitInputScreenTest,com.cosmasbio.mark1.data.reading.ReaderInputTest,com.cosmasbio.mark1.data.reading.ReaderTransportTest,com.cosmasbio.mark1.data.RegistrationLocationTest,com.cosmasbio.mark1.data.integrity.ResultPipelineTest" />
+    </ExternalSystemSettings>
+    <method v="2" />
+  </configuration>
+</component>

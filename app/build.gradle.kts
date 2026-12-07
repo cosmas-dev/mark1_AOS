@@ -127,6 +127,11 @@ android {
     namespace = "com.cosmasbio.mark1"
     compileSdk = 36
 
+    androidResources.noCompress += "tflite"
+
+    sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("docs/fixtures/reading-v1"))
+
     // JVM 단위 테스트에서 android.util.Log 같은 안드로이드 API 호출이 예외 대신 기본값을 돌려주게 한다.
     testOptions {
         unitTests.isReturnDefaultValues = true
@@ -142,8 +147,13 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         manifestPlaceholders["NCP_KEY_ID"] = ncpKeyId
+        manifestPlaceholders["appLabel"] = "@string/app_name"
         buildConfigField("String", "NAVER_SEARCH_CLIENT_ID", "\"$naverSearchClientId\"")
         buildConfigField("String", "SYNC_BASE_URL", "\"$syncBaseUrl\"")
+        buildConfigField("boolean", "READER_TEST_MODE", "false")
+        buildConfigField("boolean", "OFFLINE_DEMO", "false")
+        buildConfigField("boolean", "SKIP_DEVICE_CONNECTION", "false")
+        buildConfigField("boolean", "SKIP_LOGIN_AND_UPLOAD", "false")
         buildConfigField("String", "SYNC_FALLBACK_ID", "\"\"")
         buildConfigField("String", "SYNC_FALLBACK_PASSWORD", "\"\"")
         buildConfigField("String", "NAVER_SEARCH_CLIENT_SECRET", "\"$naverSearchClientSecret\"")
@@ -167,9 +177,26 @@ android {
 
     buildTypes {
         debug {
+            // Explicit opt-in for local reader tests; release always requires login.
+            val demo = providers.gradleProperty("offlineDemo").orNull == "true"
+            if (demo) {
+                applicationIdSuffix = ".demo"
+                manifestPlaceholders["appLabel"] = "D-FREE Demo"
+            }
+            val dotPreviewIsolated = providers.gradleProperty("dotPreviewIsolated").orNull == "true"
+            if (dotPreviewIsolated) {
+                applicationIdSuffix = ".dotpreview"
+            }
+            manifestPlaceholders["linearLfaEnabled"] = (!dotPreviewIsolated).toString()
+            buildConfigField("boolean", "OFFLINE_DEMO", demo.toString())
+            // 임시: 기기 연동 화면을 건너뛴다(연결 코드는 그대로). release 는 항상 false.
+            buildConfigField("boolean", "SKIP_DEVICE_CONNECTION", (providers.gradleProperty("skipDeviceConnection").orNull == "true").toString())
+            // 임시: 인트로 · 로그인 화면을 건너뛰고 홈으로 시작하며, 대시보드(서버) 전송을 끈다. release 는 항상 false.
+            buildConfigField("boolean", "SKIP_LOGIN_AND_UPLOAD", (providers.gradleProperty("skipLoginAndUpload").orNull == "true").toString())
+            buildConfigField("boolean", "READER_TEST_MODE", (demo || providers.gradleProperty("readerTestMode").orNull == "true").toString())
             // 개발 빌드에서만 대체 전송 계정을 넣는다(위 주석 참고).
-            buildConfigField("String", "SYNC_FALLBACK_ID", javaStringLiteral(syncFallbackId))
-            buildConfigField("String", "SYNC_FALLBACK_PASSWORD", javaStringLiteral(syncFallbackPassword))
+            buildConfigField("String", "SYNC_FALLBACK_ID", javaStringLiteral(if (demo) "" else syncFallbackId))
+            buildConfigField("String", "SYNC_FALLBACK_PASSWORD", javaStringLiteral(if (demo) "" else syncFallbackPassword))
         }
         release {
             isMinifyEnabled = false
@@ -177,6 +204,41 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+    }
+
+    // Install release transport and storage policies alongside the ordinary app for device tests.
+    if (providers.gradleProperty("verifyReleaseProtection").orNull == "true") {
+        val verification = buildTypes.create("releaseVerification") {
+            initWith(buildTypes.getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".verification"
+            signingConfig = signingConfigs.getByName("debug")
+        }
+        testBuildType = verification.name
+        sourceSets.getByName(verification.name).java.srcDir("src/release/java")
+        sourceSets.getByName("androidTest").java.setSrcDirs(
+            listOf("src/androidTest/java/com/cosmasbio/mark1/data/reading")
+        )
+    }
+
+    if (providers.gradleProperty("readingShadow").orNull == "true") {
+        require(providers.gradleProperty("verifyReleaseProtection").orNull != "true")
+        val shadow = buildTypes.create("shadow") {
+            initWith(buildTypes.getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".shadow"
+            providers.gradleProperty("gemmaShadowSource").orNull?.let { source ->
+                externalNativeBuild.cmake.arguments += "-DMARK1_GEMMA_SOURCE=${rootProject.file(source).absolutePath}"
+                externalNativeBuild.cmake.targets += listOf("ivd_analyzer", "reading_gemma")
+            }
+            signingConfig = signingConfigs.getByName("debug")
+        }
+        sourceSets.getByName(shadow.name).java.srcDir("src/release/java")
+        testBuildType = shadow.name
+        sourceSets.getByName("androidTest").apply {
+            java.setSrcDirs(listOf("src/shadowTest/java", "src/androidTest/java/com/cosmasbio/mark1/data/reading"))
+            assets.setSrcDirs(listOf("src/shadowTest/assets", rootProject.file("docs/fixtures/reading-v1"), rootProject.file("app/schemas"), "src/androidTest/assets"))
         }
     }
 
@@ -221,6 +283,8 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.serialization.json)
@@ -238,6 +302,24 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    if (providers.gradleProperty("readingShadow").orNull == "true") {
+        androidTestImplementation("com.google.ai.edge.litert:litert:2.3.2")
+    }
+    debugImplementation("com.google.ai.edge.litert:litert:2.3.2")
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+// Keep Room schemas for non-destructive migration verification.
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
+// LiteRT 2.3.2's Kotlin metadata is newer than the app's Kotlin compiler.
+// The debug integration is verified against this pinned runtime.
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    if (name == "compileDebugKotlin" || name == "kspDebugKotlin" ||
+        name == "compileDebugAndroidTestKotlin" || name == "kspDebugAndroidTestKotlin" ||
+        name == "compileDebugUnitTestKotlin" || name == "kspDebugUnitTestKotlin" ||
+        name == "compileShadowAndroidTestKotlin" || name == "kspShadowAndroidTestKotlin") {
+        compilerOptions.freeCompilerArgs.add("-Xskip-metadata-version-check")
+    }
 }

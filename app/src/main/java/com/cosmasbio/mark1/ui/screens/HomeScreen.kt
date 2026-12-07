@@ -6,10 +6,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -69,8 +73,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 
-private val HomeTop = Color(0xFFE8F0F5)
-private val HomeBottom = Color(0xFFC5D1D9)
+private val HomeTop = Color(0xFFE8EEF2)
+private val HomeBottom = Color(0xFFBBC5CC)
 private val MutedText = Color(0xFF858A8E)
 // 하단 내비게이션에서 선택된 탭 뒤에 깔리는 배경색.
 // 맥 디지털 컬러 측정기로 디자인 목업을 직접 찍은 값: R180 G191 B198.
@@ -101,7 +105,10 @@ fun HomeScreen(
     // (BoxWithConstraints는 내부적으로 SubcomposeLayout을 쓰는데, 이게 상단
     // 메뉴/알림 버튼의 클릭 가능 영역을 화면에 보이는 위치와 어긋나게 만드는
     // 문제가 있어서, 대신 LocalConfiguration으로 화면 너비를 구한다.)
-    val scale = LocalConfiguration.current.screenWidthDp.dp / 360.dp
+    // Figma 시안(리더기 시연_영문, 412px 폭)의 값을 그대로 쓴다. 화면 폭이 달라도 DesignScale 이 같은 비율로 맞춘다.
+    // 시안의 y 좌표는 화면 맨 위(상태 표시줄 포함)가 기준이라, 상태 표시줄 높이만큼 빼서 배치한다.
+    val statusInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -122,9 +129,7 @@ fun HomeScreen(
             // 선언해야 한다. 먼저 선언하면 그 위에 겹쳐 그려지는 스크롤 영역이 같은 자리의
             // 터치를 먼저 가로채서 버튼이 눌리지 않는 문제가 있었다.
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 18.dp * scale),
+                modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // 화면이 작아서 아래 내용(마지막 업데이트 + 하단 내비게이션)이
@@ -137,80 +142,76 @@ fun HomeScreen(
                         .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    // Figma 실측값(360x800 기준): 인사말 텍스트 Top 135dp.
-                    // 이 여백은 scale을 곱하지 않는다 — halo/버튼 크기만 정확히 비율대로
-                    // 키우고, 여백까지 같이 키우면 화면이 좁고 높이가 빠듯한 기기에서
-                    // 이 영역이 화면 안에 다 안 들어가 스크롤이 생겨버린다.
-                    Spacer(Modifier.height(135.dp))
+                    // 시안: 인사말 텍스트 Top 152(Pretendard Bold 36, 줄 높이 자동 → 2줄 86).
+                    Spacer(Modifier.height((152.dp - statusInset).coerceAtLeast(0.dp)))
 
                     Text(
-                        text = stringResource(R.string.home_greeting, "고스마"),
-                        color = Color.Black,
-                        fontSize = 34.sp,
-                        lineHeight = 41.sp,
+                        text = stringResource(R.string.home_greeting, "Mr.Cosmas"),
+                        color = Color(0xFF0D0D0D),
+                        fontSize = 36.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                     )
 
-                    // Figma 실측값: 인사말 텍스트 하단(135+86=221)에서 halo 상단(252)까지 31dp.
-                    Spacer(Modifier.height(31.dp))
+                    // 시안: 인사말 하단(152+86=238)에서 halo 상단(268.5)까지 30.5.
+                    Spacer(Modifier.height(30.5.dp))
 
                     Box(
-                        // Figma 실측값: halo(Vector) 360x360.
-                        modifier = Modifier.size(360.dp * scale),
+                        // 시안: halo 380x380, START 버튼 200x200(halo 와 같은 중심).
+                        modifier = Modifier.size(380.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        WhiteRingsHalo(modifier = Modifier.fillMaxSize())
+                        HalftoneHalo(modifier = Modifier.fillMaxSize())
 
                         StartButton(
                             onClick = onStartDiagnosis,
-                            // Figma 실측값: START 버튼(Frame 2085668174) 200x200.
-                            size = 200.dp * scale,
+                            size = 200.dp,
                         )
                     }
                 }
 
-                // Figma 실측값: halo 하단(252+360=612)에서 "Last updated" 영역 Top(622)까지 10dp.
-                Spacer(Modifier.height(10.dp * scale))
-
                 Text(
                     text = stringResource(R.string.home_last_updated),
-                    color = MutedText,
+                    color = Color(0xFF757B80),
                     fontSize = 16.sp,
                     lineHeight = 20.sp,
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Normal,
                 )
 
-                // Figma 실측값: "Last updated" 영역 하단(622+60=682)에서 하단 내비게이션 Top(695)까지 13dp.
-                Spacer(Modifier.height(13.dp * scale))
-                BottomNavigation(
-                    onHomeClick = {},
-                    onChecklistClick = onChecklistClick,
-                    // 기존 촬영 동작은 길게 눌렀을 때만 실행되도록 남겨둔다.
-                    onChecklistLongClick = onCapture,
-                    onDocumentClick = onDocumentClick,
-                    // 기존 온도 읽기 동작은 길게 눌렀을 때만 실행되도록 남겨둔다.
-                    onDocumentLongClick = onReadTemperature,
-                    onSettingsClick = onSettingsClick,
-                    // 하드웨어 세팅값 다이얼로그는 길게 눌렀을 때만 열리도록 남겨둔다.
-                    onSettingsLongClick = { showSettingsDialog = true },
-                    selected = BottomNavKey.Home,
-                    scale = scale,
-                    // 좌우 여백 20dp씩. 이 Column 자체가 이미 18dp*scale 패딩을 갖고 있어서,
-                    // 실제 화면 기준 정확히 20dp 여백이 되도록 320dp(=360-40)로 계산한다.
-                    modifier = Modifier.width(320.dp * scale),
-                )
+                // 시안: "Last updated" 텍스트(731+40=771)에서 하단 내비게이션 Top(811)까지 40.
+                // 내비게이션(72)은 아래에서 따로 위에 띄우므로, 같은 높이만큼 자리를 비워 둔다.
+                Spacer(Modifier.height(40.dp + 72.dp + (32.dp - navInset).coerceAtLeast(0.dp)))
             }
 
+            // 하단 내비게이션은 내용 위에 떠 있는 버튼처럼 맨 위 레이어에 둔다.
+            // 시안: 내비게이션 하단(883)에서 화면 아래(915)까지 32. 시스템 내비게이션 바가 있으면 그만큼 뺀다.
+            FloatingBottomNavigation(
+                selected = BottomNavKey.Home,
+                onHomeClick = {},
+                onChecklistClick = onChecklistClick,
+                // 기존 촬영 동작은 길게 눌렀을 때만 실행되도록 남겨둔다.
+                onChecklistLongClick = onCapture,
+                onDocumentClick = onDocumentClick,
+                // 기존 온도 읽기 동작은 길게 눌렀을 때만 실행되도록 남겨둔다.
+                onDocumentLongClick = onReadTemperature,
+                onSettingsClick = onSettingsClick,
+                // 하드웨어 세팅값 다이얼로그는 길게 눌렀을 때만 열리도록 남겨둔다.
+                onSettingsLongClick = { showSettingsDialog = true },
+            )
+
             TopActions(
+                // 시안: 메뉴·알림 버튼 40x40, 좌우 16, 위에서 60.
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp * scale, vertical = 18.dp * scale),
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = (60.dp - statusInset).coerceAtLeast(0.dp),
+                    ),
                 onMenuClick = onMenuClick,
                 onNotificationClick = onNotificationClick,
-                scale = scale,
             )
         }
     }
@@ -293,7 +294,7 @@ private fun StartButton(
         Text(
             text = stringResource(R.string.home_start_button),
             color = Color.White,
-            fontSize = 26.sp,
+            fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
         )
     }
@@ -304,7 +305,6 @@ internal fun TopActions(
     modifier: Modifier = Modifier,
     onMenuClick: () -> Unit,
     onNotificationClick: () -> Unit,
-    scale: Float = 1f,
 ) {
     // Row + SpaceBetween로 두 버튼을 배치하면(예전 방식) 클릭 가능 영역이 화면에
     // 보이는 버튼 위치와 어긋나는 문제가 있어서, 다른 화면들과 동일하게
@@ -315,14 +315,16 @@ internal fun TopActions(
             onClick = onMenuClick,
             iconRes = R.drawable.ic_menu,
             contentDescription = stringResource(R.string.home_menu_content_description),
-            size = 40.dp * scale,
+            size = 40.dp,
+            iconSize = 18.dp,
         )
         GlassCircleIconButton(
             modifier = Modifier.align(Alignment.CenterEnd),
             onClick = onNotificationClick,
             iconRes = R.drawable.ic_notification,
             contentDescription = stringResource(R.string.home_notification_content_description),
-            size = 40.dp * scale,
+            size = 40.dp,
+            iconSize = 18.dp,
         )
     }
 }
@@ -336,48 +338,36 @@ internal fun GlassCircleIconButton(
     icon: ImageVector? = null,
     iconTint: Color = Color.Black,
     size: androidx.compose.ui.unit.Dp = 40.dp,
+    iconSize: androidx.compose.ui.unit.Dp = 22.dp,
 ) {
-    val shape = CircleShape
-
+    // Figma 원형 버튼(Ellipse 242): 흰색 80%→40% 그라데이션 + 그림자 X0 Y4 블러 8 검정 8%.
+    // 예전 그림자(elevation 8)는 넓고 진하게 퍼져서(Figma 댓글 "너무 퍼지고 짙어서요") 쓰지 않는다.
     Box(
         modifier = modifier
             .size(size)
-            .shadow(
-                elevation = 8.dp,
-                shape = shape,
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = 0.10f),
-                spotColor = Color.Black.copy(alpha = 0.14f),
-            )
-            .clip(shape)
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.78f),
-                        Color(0xFFE8F0F5),
-                    )
-                )
-            )
-            .border(
-                width = 1.dp,
-                color = Color.White.copy(alpha = 0.85f),
-                shape = shape,
-            )
+            .figmaCircleBackground()
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (iconRes != null) {
+            // Figma 아이콘 크기(iOS 와 같음): 메뉴 16x12, 알림 종 18x20.
+            // ic_notification.png 는 96 칸 안에 72x80 으로 그려져 있어 24 칸으로 그리면 종이 18x20 이 된다.
+            val iconModifier = when (iconRes) {
+                R.drawable.ic_menu -> Modifier.size(width = 16.dp, height = 12.dp)
+                R.drawable.ic_notification -> Modifier.size(24.dp)
+                else -> Modifier.size(iconSize)
+            }
             Image(
                 painter = painterResource(id = iconRes),
                 contentDescription = contentDescription,
-                modifier = Modifier.size(22.dp),
+                modifier = iconModifier,
             )
         } else if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = iconTint,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(iconSize),
             )
         }
     }
@@ -488,10 +478,63 @@ internal fun GlassCircleIconButton(
 //    }
 //}
 
+/**
+ * 홈 START 뒤 점 장식(iOS `HalftoneHalo` 와 같은 값). Figma "4.1_메인_로그인" 의 Vector(380x380).
+ * - 17.08 간격 정사각 격자 점이 가운데에서 멀어질수록 작아지다가 약 200 에서 사라진다.
+ * - 색은 Radial Gradient #9FABB2(가운데) → #C0CDD4(반지름 190).
+ * - 물결이 START 가장자리(96)에서 바깥(222)으로 점점 느려지며 퍼지고, 지나가는 점을 잠깐 키운다. 주기 2.4초.
+ */
+@Composable
+internal fun HalftoneHalo(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "halftone_halo")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(animation = tween(2_400, easing = LinearEasing)),
+        label = "halftone_wave",
+    )
+
+    Canvas(modifier = modifier) {
+        // 380 기준 디자인 값을 실제 크기에 맞춘다(1 디자인 단위 = unit px).
+        val unit = size.minDimension / 380f
+        val center = Offset(size.width / 2f, size.height / 2f)
+
+        val eased = 1f - Math.pow((1f - progress).toDouble(), 3.0).toFloat()
+        val waveFront = 96f + (222f - 96f) * eased
+        val waveSwell = 3.4f * kotlin.math.sqrt(1f - progress)
+
+        val brush = Brush.radialGradient(
+            colors = listOf(Color(0xFF9FABB2), Color(0xFFC0CDD4)),
+            center = center,
+            radius = 190f * unit,
+        )
+
+        for (row in -11..11) {
+            for (column in -11..11) {
+                val x = column * 17.08f
+                val y = row * 17.08f
+                val distance = kotlin.math.sqrt(x * x + y * y)
+                var radius = maxOf(0f, 0.0912f * (202.6f - distance))
+                val offset = (distance - waveFront) / 13f
+                radius += waveSwell * kotlin.math.exp(-offset * offset)
+                radius = minOf(radius, 7.9f) * unit
+                if (radius <= 0.15f * unit) continue
+                drawCircle(
+                    brush = brush,
+                    radius = radius,
+                    center = Offset(center.x + x * unit, center.y + y * unit),
+                )
+            }
+        }
+    }
+}
+
 // white_rings_preview.html의 동심원 점 애니메이션을 Compose Canvas로 구현
 @Composable
-private fun WhiteRingsHalo(
+internal fun WhiteRingsHalo(
     modifier: Modifier = Modifier,
+    // 이 반지름(dp) 안쪽 점은 그리지 않는다. 분석 화면처럼 가운데에 링이 있을 때 안쪽을 비운다.
+    hideInsideRadius: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val infiniteTransition = rememberInfiniteTransition(
         label = "white_rings_animation"
@@ -531,6 +574,7 @@ private fun WhiteRingsHalo(
         repeat(10) { ringIndex ->
             val pointCount = 18 + ringIndex * 6
             val ringRadius = (40f + ringIndex * 12f) * densityScale
+            if (ringRadius < hideInsideRadius.toPx()) return@repeat
             val delayedPhase = (
                 pulseProgress - ringIndex * .10f + 1f
             ) % 1f
@@ -564,6 +608,42 @@ private fun WhiteRingsHalo(
 
 internal enum class BottomNavKey { Home, Checklist, Document, Settings }
 
+/**
+ * 모든 화면(홈 · 진단 관리 · 리포트 · 제품)이 같이 쓰는 하단 내비게이션 자리.
+ * 시안: 380x72(좌우 16), 내비게이션 하단에서 화면 아래까지 32. 시스템 내비게이션 바가 있으면 그만큼 뺀다.
+ * 화면마다 크기나 여백을 따로 주지 않는다.
+ */
+@Composable
+internal fun BoxScope.FloatingBottomNavigation(
+    selected: BottomNavKey,
+    onHomeClick: () -> Unit,
+    onChecklistClick: () -> Unit,
+    onDocumentClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onChecklistLongClick: (() -> Unit)? = null,
+    onDocumentLongClick: (() -> Unit)? = null,
+    onSettingsLongClick: (() -> Unit)? = null,
+) {
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    Box(
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(bottom = (32.dp - navInset).coerceAtLeast(0.dp)),
+    ) {
+        BottomNavigation(
+            onHomeClick = onHomeClick,
+            onChecklistClick = onChecklistClick,
+            onDocumentClick = onDocumentClick,
+            onSettingsClick = onSettingsClick,
+            onChecklistLongClick = onChecklistLongClick,
+            onDocumentLongClick = onDocumentLongClick,
+            onSettingsLongClick = onSettingsLongClick,
+            selected = selected,
+            modifier = Modifier.width(380.dp),
+        )
+    }
+}
+
 @Composable
 internal fun BottomNavigation(
     onHomeClick: () -> Unit,
@@ -577,14 +657,14 @@ internal fun BottomNavigation(
     scale: Float = 1f,
     modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
+    // 시안: 하단 내비게이션 높이 72, 안쪽 여백 8, 항목 사이 8, 모서리 완전 둥글게. 항목은 85x56.
     Row(
         modifier = modifier
-             .height(72.dp * scale)
-            .shadow(10.dp, RoundedCornerShape(54.dp * scale))
-            .clip(RoundedCornerShape(54.dp * scale))
-            .background(Color.White.copy(alpha = 0.39f))
-             .padding(horizontal = 8.dp * scale, vertical = 6.dp * scale),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .height(72.dp)
+            .clip(RoundedCornerShape(36.dp))
+            .background(Color.White.copy(alpha = 0.8f))
+            .padding(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BottomNavItem(
@@ -633,9 +713,9 @@ internal fun BottomNavItem(
 ) {
     Box(
         modifier = Modifier
-             .width(76.dp * scale)
-             .height(60.dp * scale)
-            .clip(RoundedCornerShape(44.dp * scale))
+            .width(85.dp)
+            .height(56.dp)
+            .clip(RoundedCornerShape(28.dp))
             .background(if (selected) SelectedNavBg else Color.Transparent)
             .then(
                 if (onLongClick != null) {
@@ -655,14 +735,14 @@ internal fun BottomNavItem(
             Image(
                 painter = painterResource(id = iconRes),
                 contentDescription = contentDescription,
-                modifier = Modifier.size(28.dp * scale),
+                modifier = Modifier.size(28.dp),
             )
         } else if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = Color.Black,
-                modifier = Modifier.size(30.dp * scale),
+                modifier = Modifier.size(28.dp),
             )
         }
     }

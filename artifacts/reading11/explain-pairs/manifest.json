@@ -1,0 +1,22 @@
+{
+  "policy": "synthetic-control-only-v1",
+  "fixture_sha256": "9ac9f2de85732a58c4d099afaf41f24a8bea029b5f9bf3c54d47c934c9d9583e",
+  "input_sha256": "6bc06e12f15d3f26bdf50e62d497434956ce829b371a1ad0436e707a187cb7a7",
+  "pairs_sha256": "52c5076e6014915ba606377babe053c3ab0ebbac4eb63f8f5e30aa60d0c63fa8",
+  "counts": {
+    "train": {
+      "T_SPOT_REDUCED/T_SPOT_REDUCED": 80,
+      "T_SPOT_REDUCED/T_SPOT_RETAINED": 80,
+      "T_SPOT_RETAINED/T_SPOT_REDUCED": 80,
+      "T_SPOT_RETAINED/T_SPOT_RETAINED": 80,
+      "QC_HOLD": 80
+    },
+    "validation": {
+      "T_SPOT_REDUCED/T_SPOT_REDUCED": 10,
+      "T_SPOT_REDUCED/T_SPOT_RETAINED": 10,
+      "T_SPOT_RETAINED/T_SPOT_REDUCED": 10,
+      "T_SPOT_RETAINED/T_SPOT_RETAINED": 10,
+      "QC_HOLD": 10
+    }
+  }
+}

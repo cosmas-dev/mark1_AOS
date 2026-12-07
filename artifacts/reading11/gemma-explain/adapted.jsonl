@@ -1,0 +1,50 @@
+{"id": "D0080", "sha256": "7baf68d4343adead39fcb772be45f4daf11c154f06693d39797880c03d929364", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0081", "sha256": "30a90f2a7d1394515d0db8700395b2c20d3593b2d1cd4fe6bda8f26bc22332cc", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0082", "sha256": "b5696d726db2ebe3b165c5e1d427782c3b8bbec68eb317a0a264dcbb30d68240", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0083", "sha256": "a4b416b858dc5888201b3b2bbc7b6c59a16656c74af7673838d1a76a9b1c6310", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0084", "sha256": "8af7cd547d6239022079fdea4aff0879fe6cf73ad141e0f35bdb586a7047bd2c", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0085", "sha256": "f8c765bc124da617fe890a2a23a40b0be32355c837af1010b8fecfbb4abacdc3", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0086", "sha256": "6c0d1f4561ad8fa24c951bf7fe8e9c5a6283e9c207b8f32c79e8a315f9766cf4", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0087", "sha256": "d59dc820d66866a9a05dfb567a660e8de109bd5c1c670fe256074ade79018c74", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0088", "sha256": "bbbe84a22fa69cac06b499bb35ecb10eca5cbb4bd262eeb75626e1eb5c7e2add", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0089", "sha256": "1a3ed4dbbedac49478697e6c36090bae71887f295913cb97b90ba0f5664b5824", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0180", "sha256": "3a75faf0a5276c61f4a6b8b01c136a13257963ff99a63ce888a6d700119226e8", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0181", "sha256": "39a65049922f2b8e74a718a57c9d3b2b79c0335bb4def92fc08ae7a764210866", "status": "GENERATED", "tokens": 27, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_RETAINED\"}"}
+{"id": "D0182", "sha256": "1ade44ba10d776b2916dde9970cd306a24fae92585afa8a11a507024f25b69b7", "status": "GENERATED", "tokens": 27, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_RETAINED\"}"}
+{"id": "D0183", "sha256": "0982a0fb32508c32dcc3da8493cfc3ea8db43bda3e7ba0839c6230773f9dfe8e", "status": "GENERATED", "tokens": 27, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_RETAINED\"}"}
+{"id": "D0184", "sha256": "b6deff69e3b824f24d3f5cd1ff96515c1468c04b395c9d90ff968d471260dea3", "status": "GENERATED", "tokens": 26, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_REDUCED\"}"}
+{"id": "D0185", "sha256": "759c0af95be6788c09494aa05172219f4f40747d6c1feb30b4faaea3f81e72a8", "status": "GENERATED", "tokens": 27, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_RETAINED\"}"}
+{"id": "D0186", "sha256": "a12e644b1a71c91eeb064093f58313f04fc08ae619beb6a6eada0f817b709459", "status": "GENERATED", "tokens": 27, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_RETAINED\"}"}
+{"id": "D0187", "sha256": "dcb0d9b28ff8d95cf6ec49bddb6868b797dd0239f553141ae894092568262152", "status": "GENERATED", "tokens": 27, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_RETAINED\"}"}
+{"id": "D0188", "sha256": "8d7de52596f050ecc4bf9b7725028522161a62b0c0eafdce830f412f5167756d", "status": "GENERATED", "tokens": 27, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_RETAINED\"}"}
+{"id": "D0189", "sha256": "8ef7a0ed9a04349f4db6dc273623df181198026e6794ebdd556e296d074f487c", "status": "GENERATED", "tokens": 27, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_RETAINED\"}"}
+{"id": "D0280", "sha256": "8a9493904a385ac6b2b327a99bd632c040b75dde1565cd46e571d33c8707d6a2", "status": "GENERATED", "tokens": 26, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_REDUCED\"}"}
+{"id": "D0281", "sha256": "212ebb56d46ff2c16768c9f8b7ee4141a012211194c15e4414f840d4df958560", "status": "GENERATED", "tokens": 26, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_REDUCED\"}"}
+{"id": "D0282", "sha256": "45f032526fced3b36374112de1f7e2119a3c16fef8f780f101012725650ec3a3", "status": "GENERATED", "tokens": 26, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_REDUCED\"}"}
+{"id": "D0283", "sha256": "a480de0458355643e839c7f77b672d7377743fd57ae8837fe4cefdb05930e731", "status": "GENERATED", "tokens": 26, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_REDUCED\"}"}
+{"id": "D0284", "sha256": "4df932ed322cae6bfe868366d07b4a828959a0de0ffd905e3faa9ac265d35ddc", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0285", "sha256": "944002e7d3af1256bfc4f147a0a453305712f006165dd1033899cfed4501d3d2", "status": "GENERATED", "tokens": 26, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_REDUCED\"}"}
+{"id": "D0286", "sha256": "b68980d1748c1aa2baa6169e9056933cc6a55822b1e76162fd654db19089ea3a", "status": "GENERATED", "tokens": 26, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_REDUCED\"}"}
+{"id": "D0287", "sha256": "c03a261711b6b71e6a66d972386742d628b0d7432f40d6baa0da4330faa29d38", "status": "GENERATED", "tokens": 36, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_REDUCED\"}}"}
+{"id": "D0288", "sha256": "4c0968313ac84ad00a9a5215c5a4fdd68609082a47df7651d84fc0c3964b30f2", "status": "GENERATED", "tokens": 26, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_REDUCED\"}"}
+{"id": "D0289", "sha256": "ed3e7e77fbfa7f42077b6ba97bc91fab645b627290db447fe06f339a9a4d05da", "status": "GENERATED", "tokens": 26, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_REDUCED\"}"}
+{"id": "D0380", "sha256": "36be4156afa4fd16f3be730772635b3a41edd5f50bc41460c733bea97ea9eb20", "status": "GENERATED", "tokens": 27, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_RETAINED\"}"}
+{"id": "D0381", "sha256": "393b19f4b206d17c997e4fdbab8ec08f41ed3c66bb0023464222795580862144", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0382", "sha256": "ff90cdfd548bf88e6d644ff6e4ca41e050840c8a29d3068bc871e98b9dc62904", "status": "GENERATED", "tokens": 27, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_RETAINED\"}"}
+{"id": "D0383", "sha256": "7bdb4f42ac8114d33afcb82a260bbf7e3e11ab48a04dab05a970a1f42d76fcdc", "status": "GENERATED", "tokens": 27, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_RETAINED\"}"}
+{"id": "D0384", "sha256": "480a0297cacfb2273091b847e7bbc1f15b2c361d97cf04c77b8214fd34891c13", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0385", "sha256": "74060a82d8026e98232da9c887fbcc9b10dab2df0a2465b4eda65b4b3be26ab8", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0386", "sha256": "853ca6ef441cc3482f0f99804ee553584c297c19271fe2687a61971a2ea44be3", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0387", "sha256": "2ffbb805f20809ebbb92d68a7d2bdd44176d7af5b03aa8d0420277e744ee52bd", "status": "GENERATED", "tokens": 27, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_RETAINED\"}"}
+{"id": "D0388", "sha256": "36460b7f5b30a5b627a8092a9fcac393a6dc3ed67ce72b203d408ca597720e1c", "status": "GENERATED", "tokens": 27, "raw": "{\"L1\": \"T_SPOT_RETAINED\", \"L2\": \"T_SPOT_RETAINED\"}"}
+{"id": "D0389", "sha256": "81764263704e6d699231307f5ece82ed79756529f89fda0080a993160b677759", "status": "GENERATED", "tokens": 37, "raw": "{\"L1\": {\"note_code\": \"T_SPOT_RETAINED\"}, \"L2\": {\"note_code\": \"T_SPOT_RETAINED\"}}"}
+{"id": "D0408", "sha256": "fe07104bd719e3bce4cde4fe1ef7257ada5a56e5d7ac068e545ca506eef340fe", "status": "QC_HOLD"}
+{"id": "D0418", "sha256": "c374140d8ef26c612108a8437b6081edb056402a2e7ba47532211c7fa754ff67", "status": "QC_HOLD"}
+{"id": "D0428", "sha256": "50ddada422b47e24d9f58fe3eea55f6e10b164779a808d3687a038264f8245e3", "status": "QC_HOLD"}
+{"id": "D0438", "sha256": "0336914800d5bc59c20b00234dca61f5bc3dff69662d178eccc50b29ab0c1c0b", "status": "QC_HOLD"}
+{"id": "D0448", "sha256": "05280ae5993725e588dfe5719caa5bd14149c5f942c5e947ea1861088d94fdb4", "status": "QC_HOLD"}
+{"id": "D0458", "sha256": "54337fe6ce441511bde3c68841cead55040838f54d0927432eb5963984c4a7bf", "status": "QC_HOLD"}
+{"id": "D0468", "sha256": "2c8344effc97cb920eca2a516391188478caa304e331da052db91151e5bee572", "status": "QC_HOLD"}
+{"id": "D0478", "sha256": "edcce3ec64dac22396fac410f2c2fde32231e8f977fb4505ff230370c74434b7", "status": "QC_HOLD"}
+{"id": "D0486", "sha256": "16fad4b76b9d3f5cdbe3342abb2a3fca0e98dcf2b722285a671f1b6a8f5f844f", "status": "QC_HOLD"}
+{"id": "D0493", "sha256": "952a5dddda07bb9ec2b013092a3e95a3ad1feee5ba23fb5e6f4899ae029de9c2", "status": "QC_HOLD"}

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "HuggingFaceTB/SmolVLM2-500M-Video-Instruct",
+    "revision": "4cde9d208e19519c36917aa170fffc7e381aa0ad",
+    "manifest_sha256": "6bc06e12f15d3f26bdf50e62d497434956ce829b371a1ad0436e707a187cb7a7",
+    "validation_encoded": 40,
+    "qc_hold": 10,
+    "prompt_length_range": [
+      541,
+      620
+    ],
+    "image_tokens_range": [
+      320,
+      320
+    ],
+    "supervised_length_range": [
+      27,
+      29
+    ],
+    "pixel_tensor_shape": [
+      1,
+      5,
+      3,
+      512,
+      512
+    ]
+  },
+  {
+    "id": "google/gemma-4-E2B-it",
+    "revision": "4adf15748de9e1a0097b6274cee9c15836c41c37",
+    "manifest_sha256": "6bc06e12f15d3f26bdf50e62d497434956ce829b371a1ad0436e707a187cb7a7",
+    "validation_encoded": 40,
+    "qc_hold": 10,
+    "prompt_length_range": [
+      521,
+      600
+    ],
+    "image_tokens_range": [
+      320,
+      320
+    ],
+    "supervised_length_range": [
+      23,
+      25
+    ],
+    "pixel_tensor_shape": [
+      5,
+      630,
+      768
+    ]
+  }
+]

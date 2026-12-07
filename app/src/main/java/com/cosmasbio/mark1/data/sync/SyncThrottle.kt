@@ -22,7 +22,7 @@ class SyncThrottle(context: Context) {
         (prefs.getLong(KEY_BLOCKED_UNTIL, 0L) - now).coerceAtLeast(0L)
 
     fun blockUntil(untilMillis: Long) {
-        prefs.edit().putLong(KEY_BLOCKED_UNTIL, untilMillis).apply()
+        prefs.edit().putLong(KEY_BLOCKED_UNTIL, maxOf(prefs.getLong(KEY_BLOCKED_UNTIL, 0L), untilMillis)).apply()
     }
 
     /** 이 계정 정보가 최근 서버에서 거부됐는지. */
@@ -56,11 +56,22 @@ class SyncThrottle(context: Context) {
          * 429 응답에서 기다릴 시간(ms)을 읽는다. `Retry-After` 헤더(초)를 우선하고,
          * 없으면 메시지의 "N minutes"(예: "Try again in 15 minutes")를, 그것도 없으면 기본값을 쓴다.
          */
-        fun lockoutMillis(error: ServerHttpException): Long {
-            error.retryAfterSeconds?.takeIf { it > 0 }?.let { return it * 1000L }
+        fun lockoutMillis(
+            error: ServerHttpException,
+            jitter: (Long) -> Long = { maximum -> kotlin.random.Random.nextLong(maximum + 1) },
+        ): Long {
+            val seconds = error.retryAfterSeconds?.takeIf { it > 0 }
             val minutes = Regex("(\\d+)\\s*minute", RegexOption.IGNORE_CASE).find(error.serverMessage.orEmpty())
-                ?.groupValues?.get(1)?.toLongOrNull()
-            return if (minutes != null && minutes > 0) minutes * 60_000L else DEFAULT_BLOCK_MS
+                ?.groupValues?.get(1)?.toLongOrNull()?.takeIf { it > 0 }
+            // Bound arithmetic only, never shorten a normal server-provided delay.
+            val maximumBase = Long.MAX_VALUE / 4
+            val base = when {
+                seconds != null -> seconds.coerceAtMost(maximumBase / 1000L) * 1000L
+                minutes != null -> minutes.coerceAtMost(maximumBase / 60_000L) * 60_000L
+                else -> DEFAULT_BLOCK_MS
+            }
+            val spread = (base / 10).coerceIn(1_000L, 30_000L)
+            return base + jitter(spread).coerceIn(0L, spread)
         }
     }
 }

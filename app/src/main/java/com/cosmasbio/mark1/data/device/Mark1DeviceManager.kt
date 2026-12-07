@@ -20,7 +20,16 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import org.json.JSONObject
 
-class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
+class Mark1DeviceManager internal constructor(
+    private val ioDispatcher: CoroutineDispatcher,
+    private val endpoint: InetSocketAddress,
+    private val createSocket: (Network?) -> Socket,
+) {
+    constructor(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) : this(
+        ioDispatcher, InetSocketAddress(DEVICE_IP, DEVICE_PORT),
+        { network -> requireNotNull(network) { "COSMAS Wi-Fi network is not set." }.socketFactory.createSocket() },
+    )
+
     companion object {
         private const val TAG = "Mark1DeviceManager"
         private const val DEVICE_IP = "192.168.0.1"
@@ -28,6 +37,7 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
         private const val CONNECT_TIMEOUT_MS = 4000
         private const val READ_TIMEOUT_MS = 4000
         private const val IMAGE_READ_TIMEOUT_MS = 15000
+        private const val CAPTURE_DONE_TIMEOUT_MS = 10_000L
         private const val MAX_FRAME_SIZE = 50L * 1024L * 1024L
     }
 
@@ -60,7 +70,7 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
                         stage = ConnectionStage.SocketConnected,
                         wifiConnected = true,
                         socketConnected = true,
-                        lastMessage = "리더기 연결 완료",
+                        lastMessage = "Reader connected",
                         lastError = null
                     )
                 }
@@ -78,20 +88,17 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
                 update {
                     it.copy(
                         stage = ConnectionStage.ConnectingWifi,
-                        lastMessage = "리더기 연결 확인 중",
+                        lastMessage = "Checking reader connection",
                         lastError = null
                     )
                 }
 
-                val currentNetwork = network
-                    ?: throw IllegalStateException("COSMAS Wi-Fi Network가 설정되지 않았습니다.")
-
-                val newSocket = currentNetwork.socketFactory.createSocket()
+                val newSocket = createSocket(network)
 
                 Log.d(TAG, "socket created")
 
                 newSocket.connect(
-                    InetSocketAddress(DEVICE_IP, DEVICE_PORT),
+                    endpoint,
                     CONNECT_TIMEOUT_MS
                 )
 
@@ -109,7 +116,7 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
                         stage = ConnectionStage.SocketConnected,
                         wifiConnected = true,
                         socketConnected = true,
-                        lastMessage = "리더기 연결 완료",
+                        lastMessage = "Reader connected",
                         lastError = null
                     )
                 }
@@ -124,7 +131,7 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
                         stage = ConnectionStage.WifiConnected,
                         wifiConnected = true,
                         socketConnected = false,
-                        lastMessage = "Wi-Fi 연결됨 / 제어 연결 실패",
+                        lastMessage = "Wi-Fi connected / control connection failed",
                         lastError = e.message
                     )
                 }
@@ -139,7 +146,7 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
                         stage = ConnectionStage.Failed,
                         wifiConnected = false,
                         socketConnected = false,
-                        lastMessage = "장비 연결 실패",
+                        lastMessage = "Device connection failed",
                         lastError = e.message
                     )
                 }
@@ -156,7 +163,7 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
                     stage = ConnectionStage.Idle,
                     wifiConnected = false,
                     socketConnected = false,
-                    lastMessage = "연결 해제",
+                    lastMessage = "Disconnected",
                     lastError = null
                 )
             }
@@ -189,7 +196,7 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
                         stage = ConnectionStage.SocketConnected,
                         wifiConnected = true,
                         socketConnected = true,
-                        lastMessage = "리더기 연결 완료",
+                        lastMessage = "Reader connected",
                         lastError = null
                     )
                 }
@@ -225,7 +232,7 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
             update {
                 it.copy(
                     modelName = info.name.ifBlank { info.device }.ifBlank { it.modelName },
-                    lastMessage = "장비 정보 조회 완료",
+                    lastMessage = "Device info loaded",
                 )
             }
 
@@ -249,14 +256,14 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
                 update {
                     it.copy(
                         lightOn = nextOn,
-                        lastMessage = if (nextOn) "백라이트 켜짐" else "백라이트 꺼짐",
+                        lastMessage = if (nextOn) "Backlight on" else "Backlight off",
                         lastError = null
                     )
                 }
                 true
             } catch (e: Exception) {
                 Log.e(TAG, "백라이트 명령 중 에러: ${e.message}")
-                update { it.copy(lastMessage = "백라이트 제어 실패", lastError = e.message) }
+                update { it.copy(lastMessage = "Backlight control failed", lastError = e.message) }
                 false
             }
         }
@@ -279,14 +286,14 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
                 update {
                     it.copy(
                         temperature = temperature,
-                        lastMessage = "온도 조회 완료",
+                        lastMessage = "Temperature loaded",
                         lastError = null
                     )
                 }
 
                 temperature
             } catch (e: Exception) {
-                update { it.copy(lastMessage = "온도 조회 실패", lastError = e.message) }
+                update { it.copy(lastMessage = "Temperature read failed", lastError = e.message) }
                 null
             }
         }
@@ -305,10 +312,10 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
                     data = payloadData
                 )
 
-                update { it.copy(lastMessage = "$settingKey 설정 완료", lastError = null) }
+                update { it.copy(lastMessage = "$settingKey set", lastError = null) }
                 true
             } catch (e: Exception) {
-                update { it.copy(lastMessage = "$settingKey 설정 실패", lastError = e.message) }
+                update { it.copy(lastMessage = "$settingKey set failed", lastError = e.message) }
                 false
             }
         }
@@ -320,32 +327,33 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
             return@withContext try {
                 sendCommandWithoutResponse(groupCode = "B001", cmd = "CAM_CTRL", data = "0")
 
-                update { it.copy(lastMessage = "촬영 명령 전송 완료", lastError = null) }
+                update { it.copy(lastMessage = "Capture command sent", lastError = null) }
                 true
             } catch (e: Exception) {
-                update { it.copy(lastMessage = "촬영 명령 전송 실패", lastError = e.message) }
+                update { it.copy(lastMessage = "Capture command failed", lastError = e.message) }
                 false
             }
         }
 
     /**
-     * Flutter 구현과 동일하게 하나의 장비 소켓에서 촬영 명령과 이미지 수신을 처리한다.
+     * 백라이트를 켜고 촬영 완료(DONE)를 확인한 뒤 크롭 이미지를 요청한다.
      */
     suspend fun captureImageBytes(): ByteArray =
         withContext(ioDispatcher) {
             if (!ensureConnected()) {
-                throw IOException("리더기 소켓에 연결할 수 없습니다.")
+                throw IOException("Unable to connect to the reader socket.")
             }
 
-            val currentSocket = socket ?: throw IOException("리더기 소켓이 없습니다.")
+            val currentSocket = socket ?: throw IOException("No reader socket.")
             val previousTimeout = currentSocket.soTimeout
+            var captureSucceeded = false
 
             try {
                 currentSocket.soTimeout = IMAGE_READ_TIMEOUT_MS
                 sendCommandWithoutResponse("B001", "BL_CTRL", 1)
                 delay(100)
                 sendCommandWithoutResponse("B001", "CAM_CTRL", 1)
-                delay(2000)
+                awaitCaptureDone()
                 sendCommandWithoutResponse("B001", "IMG_TRANS_CROP", 1)
                 Log.d(TAG, "IMG_TRANS sent; waiting for 8-byte frame header")
 
@@ -358,7 +366,7 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
                             TAG,
                             "image frame received: raw=${frame.size}, normalized=${normalizedFrame.size} bytes"
                         )
-                        update { it.copy(lastMessage = "이미지 수신 완료", lastError = null) }
+                        update { it.copy(lastMessage = "Image received", lastError = null) }
                         imageBytes = normalizedFrame
                         continue
                     }
@@ -369,24 +377,59 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
                         .onSuccess { Log.d(TAG, "image transfer status: $text") }
                         .onFailure { Log.w(TAG, "unknown frame ignored: ${frame.size} bytes") }
                 }
+                captureSucceeded = true
                 imageBytes
             } catch (e: SocketTimeoutException) {
-                val error = IOException("IMG_TRANS 전송 후 이미지 응답 시간 초과", e)
+                val error = IOException("Image response timed out after IMG_TRANS", e)
                 Log.e(TAG, "captureImageBytes(): timed out waiting for frame", e)
-                update { it.copy(lastMessage = "이미지 응답 시간 초과", lastError = error.message) }
-                closeInternal()
+                update { it.copy(lastMessage = "Image response timed out", lastError = error.message) }
                 throw error
             } catch (e: Exception) {
                 Log.e(TAG, "captureImageBytes() failed", e)
-                update { it.copy(lastMessage = "이미지 수신 실패", lastError = e.message) }
+                update { it.copy(lastMessage = "Image receive failed", lastError = e.message) }
                 throw e
             } finally {
                 if (!currentSocket.isClosed) {
                     currentSocket.soTimeout = previousTimeout
                     runCatching { sendCommandWithoutResponse("B001", "BL_CTRL", 0) }
                 }
+                // 실패한 촬영의 늦은 DONE/이미지가 다음 촬영에 섞이지 않게 한다.
+                if (!captureSucceeded) closeInternal()
             }
         }
+
+    /** BL_CTRL/START 응답을 건너뛰고 CAM_CTRL의 완료 또는 실패를 확인한다. */
+    private fun awaitCaptureDone() {
+        val currentSocket = socket ?: throw IOException("No reader socket.")
+        val previousTimeout = currentSocket.soTimeout
+        val deadline = System.nanoTime() + CAPTURE_DONE_TIMEOUT_MS * 1_000_000L
+
+        try {
+            while (true) {
+                val remainingNanos = deadline - System.nanoTime()
+                if (remainingNanos <= 0) throw SocketTimeoutException()
+                currentSocket.soTimeout = ((remainingNanos + 999_999L) / 1_000_000L).toInt()
+
+                val frame = readFrame()
+                val response = runCatching { JSONObject(frame.toString(Charsets.UTF_8)) }.getOrNull()
+                val body = response?.optJSONObject("body")
+                if (body == null) {
+                    Log.w(TAG, "capture status: non-JSON frame ignored (${frame.size} bytes)")
+                    continue
+                }
+                Log.d(TAG, "capture status: $body")
+                if (body.optString("CMD") != "CAM_CTRL") continue
+                when (body.optString("DATA")) {
+                    "DONE" -> return
+                    "ERROR" -> throw IOException("The reader returned a capture failure (CAM_CTRL ERROR).")
+                }
+            }
+        } catch (e: SocketTimeoutException) {
+            throw IOException("Capture complete (DONE) response timed out after CAM_CTRL", e)
+        } finally {
+            if (!currentSocket.isClosed) currentSocket.soTimeout = previousTimeout
+        }
+    }
 
     /**
      * COSMAS IMG_TRANS 본문은 펌웨어에 따라 이미지 앞에 uint32/uint64 길이를
@@ -426,7 +469,7 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
                 connect()
             }
 
-            val currentSocket = socket ?: throw IllegalStateException("소켓 연결 불가")
+            val currentSocket = socket ?: throw IllegalStateException("Socket unavailable")
 
             val json =
                 JSONObject()
@@ -472,7 +515,7 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
                 Log.d(TAG, "sendCommandExpectResponse(): response=$response")
                 response
             } catch (e: SocketTimeoutException) {
-                throw IOException("장비 응답 시간 초과", e)
+                throw IOException("Device response timed out", e)
             }
         }
 
@@ -563,7 +606,7 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
         }
 
         throw IOException(
-            "알 수 없는 장비 응답: hex=[$headerHex], " +
+            "Unknown device response: hex=[$headerHex], " +
                 "firstLength=$firstLength, secondValue=$secondValue"
         )
     }
@@ -595,7 +638,7 @@ class Mark1DeviceManager(private val ioDispatcher: CoroutineDispatcher = Dispatc
         while (currentOffset < endOffset) {
             val read = input.read(buffer, currentOffset, endOffset - currentOffset)
             if (read == -1) {
-                throw IOException("소켓이 종료되어 데이터를 끝까지 읽지 못함")
+                throw IOException("Socket closed before all data was read")
             }
             currentOffset += read
         }

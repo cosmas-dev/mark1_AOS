@@ -2,6 +2,7 @@ package com.cosmasbio.mark1.ui.screens
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -12,6 +13,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -50,11 +55,10 @@ import com.cosmasbio.mark1.R
 import com.cosmasbio.mark1.model.CaptureUiState
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
-private val AnalysisTop = Color(0xFFE8F0F5)
-private val AnalysisBottom = Color(0xFFC5D1D9)
-private val AnalysisInk = Color(0xFF202326)
+private val AnalysisTop = Color(0xFFE8EEF2)
+private val AnalysisBottom = Color(0xFFBBC5CC)
+private val AnalysisInk = Color(0xFF1E2022)
 private val AnalysisBlue = Color(0xFF647B8A)
 
 /** 리더기 촬영/분석 진행 단계. 값이 클수록 뒤쪽 단계이며 되돌아가지 않는다. */
@@ -115,6 +119,10 @@ fun AnalysisProgressScreen(
 
     val percent = (progress.value * 100f).roundToInt().coerceIn(0, 100)
 
+    // Figma 시안(리더기 시연_영문, 412px 폭)의 값을 그대로 쓴다. 시안의 y 좌표는 화면 맨 위(상태 표시줄 포함)가 기준이다.
+    val statusInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -125,11 +133,13 @@ fun AnalysisProgressScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 18.dp),
+                // 시안: 헤더 Top 48, 좌우 16.
+                .padding(start = 16.dp, end = 16.dp, top = (48.dp - statusInset).coerceAtLeast(0.dp)),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             AnalysisHeader(onClose)
-            Spacer(Modifier.height(54.dp))
+            // 시안: 제목 Top 136. Title 1: Pretendard Bold 24, 줄 높이 125%.
+            Spacer(Modifier.height(24.dp))
             Text(
                 text = when {
                     failed -> stringResource(R.string.analysis_progress_title_failed)
@@ -137,107 +147,112 @@ fun AnalysisProgressScreen(
                     else -> stringResource(R.string.analysis_progress_title_analyzing)
                 },
                 color = AnalysisInk,
-                fontSize = 25.sp,
-                lineHeight = 31.sp,
+                fontSize = 24.sp,
+                lineHeight = 30.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(6.dp))
+            // 시안 Body 2: Pretendard Regular 14, 줄 높이 180%.
             Text(
                 text = when {
                     failed -> captureUiState.error.orEmpty()
+                    // 시안(분석 완료 화면)에는 부제가 없다.
+                    stage == STAGE_DONE -> ""
                     captureUiState.remainingSeconds > 0 -> stringResource(R.string.analysis_progress_countdown_seconds, captureUiState.remainingSeconds)
                     else -> stringResource(R.string.analysis_progress_time_estimate)
                 },
                 color = AnalysisInk,
-                fontSize = 16.sp,
+                fontSize = 14.sp,
+                lineHeight = 25.2.sp,
                 textAlign = TextAlign.Center,
             )
+        }
 
-            Spacer(Modifier.weight(1f))
-            CircularAnalysisProgress(progress.value, percent)
-            Spacer(Modifier.weight(1f))
+        // 시안: 원형 진행 표시(점 장식 380x380, 링 바깥 지름 약 233)의 중심이 화면 위에서 458.5.
+        CircularAnalysisProgress(
+            progress.value,
+            percent,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = (268.5.dp - statusInset).coerceAtLeast(0.dp)),
+        )
 
-            Text(
-                text = when {
-                    failed -> stringResource(R.string.analysis_progress_status_failed)
-                    stage == STAGE_DONE -> stringResource(R.string.analysis_progress_status_done)
-                    stage == STAGE_ANALYZING -> stringResource(R.string.analysis_progress_status_analyzing)
-                    stage == STAGE_CAPTURING -> stringResource(R.string.analysis_progress_status_capturing)
-                    else -> stringResource(R.string.analysis_progress_status_preparing)
-                },
-                color = Color(0xFF81898D),
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(62.dp))
+        // 시안: 상태 문구("Analyzing..." / "Complete") 가운데가 화면 위에서 약 737. Title 2: Pretendard Bold 20.
+        Text(
+            text = when {
+                failed -> stringResource(R.string.analysis_progress_status_failed)
+                stage == STAGE_DONE -> stringResource(R.string.analysis_progress_status_done)
+                stage == STAGE_ANALYZING -> stringResource(R.string.analysis_progress_status_analyzing)
+                stage == STAGE_CAPTURING -> stringResource(R.string.analysis_progress_status_capturing)
+                else -> stringResource(R.string.analysis_progress_status_preparing)
+            },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = (724.dp - statusInset).coerceAtLeast(0.dp)),
+            color = Color(0xFF757B80),
+            fontSize = 20.sp,
+            lineHeight = 25.sp,
+            fontWeight = FontWeight.Bold,
+        )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (failed) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(60.dp)
-                            .clip(CircleShape)
-                            .background(Color.Black)
-                            .clickable {
-                                onDismissError()
-                                attempt++
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(stringResource(R.string.analysis_progress_retry_button), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
+        // 시안: 버튼 높이 56, 좌우 16, 아래쪽은 화면 아래에서 39(시스템 내비게이션 바가 있으면 그만큼 뺀다). 글자 Button 1: Bold 16.
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = (39.dp - navInset).coerceAtLeast(16.dp),
+                ),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (failed) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(60.dp)
-                        .shadow(8.dp, CircleShape)
+                        .height(56.dp)
+                        .blackButtonShadow(CircleShape)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = .92f))
-                        .clickable(onClick = onCancel),
+                        .background(Color.Black)
+                        .clickable {
+                            onDismissError()
+                            attempt++
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(stringResource(R.string.analysis_progress_cancel_button), color = AnalysisInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.analysis_progress_retry_button), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             }
-            Spacer(Modifier.height(14.dp))
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(56.dp)
+                    .figmaShadow(CircleShape)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = .92f))
+                    .clickable(onClick = onCancel),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(R.string.analysis_progress_cancel_button), color = AnalysisInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
 
 @Composable
-private fun CircularAnalysisProgress(progress: Float, percent: Int) {
-    Box(modifier = Modifier.size(310.dp), contentAlignment = Alignment.Center) {
+private fun CircularAnalysisProgress(progress: Float, percent: Int, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.size(380.dp), contentAlignment = Alignment.Center) {
+        // Figma 점 장식 + 가운데에서 퍼지는 흰 물결(iOS `AnalysisDotField` 와 같은 값).
+        AnalysisDotField(modifier = Modifier.fillMaxSize())
+
         Canvas(Modifier.fillMaxSize()) {
             val center = Offset(size.width / 2f, size.height / 2f)
-            val maxRadius = size.minDimension * .49f
-            val innerRadius = size.minDimension * .31f
-            val spacing = 12.dp.toPx()
-            var y = -maxRadius
-            while (y <= maxRadius) {
-                var x = -maxRadius
-                while (x <= maxRadius) {
-                    val distance = kotlin.math.sqrt(x * x + y * y)
-                    if (distance in innerRadius..maxRadius) {
-                        val fade = (1f - (distance - innerRadius) / (maxRadius - innerRadius))
-                        val wave = .55f + .45f * sin(distance / 18f - progress * 12f)
-                        drawCircle(
-                            color = AnalysisBlue.copy(alpha = (.13f + fade * .25f) * wave),
-                            radius = 2.2.dp.toPx(),
-                            center = Offset(center.x + x, center.y + y),
-                        )
-                    }
-                    x += spacing
-                }
-                y += spacing
-            }
+            // 시안: 링 바깥 지름 약 233, 두께 12 → 중심선 반지름 110.5.
+            val innerRadius = 110.5.dp.toPx()
 
-            val stroke = 11.dp.toPx()
+            val stroke = 12.dp.toPx()
             drawCircle(
                 color = Color.White.copy(alpha = .82f),
                 radius = innerRadius,
@@ -256,34 +271,111 @@ private fun CircularAnalysisProgress(progress: Float, percent: Int) {
         Text(
             text = stringResource(R.string.analysis_progress_percent_label, percent),
             color = AnalysisBlue,
-            fontSize = 43.sp,
+            // 시안: 진행률 숫자 Pretendard Bold 약 48.
+            fontSize = 48.sp,
             fontWeight = FontWeight.Bold,
         )
     }
 }
 
+/**
+ * 분석 중·분석 완료 화면의 점 장식(iOS `AnalysisDotField` 와 같은 값). Figma "08_Scan_ analysis" Vector(380x380).
+ * - 반지름 2 점이 15 간격 격자에 놓이고(가운데 점 없이 ±7.5 에서 시작), 반지름 190 원 안쪽만 보인다.
+ * - 색은 Radial Gradient #F9F9F9(가운데) → #9FABB2(반지름 190).
+ * - 가운데에서 흰 물결이 바깥(200)으로 점점 느려지며 퍼지고, 지나가는 점을 하얗고 크게 만든다. 주기 2초.
+ *   로딩 링 안쪽(반지름 104.5 미만)은 평소 비워 두고 물결이 지나갈 때만 흰 점이 잠깐 보인다.
+ */
+@Composable
+private fun AnalysisDotField(modifier: Modifier = Modifier) {
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "analysis_dots")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = tween(2_000, easing = LinearEasing),
+        ),
+        label = "analysis_wave",
+    )
+
+    Canvas(modifier = modifier) {
+        val unit = size.minDimension / 380f
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val clipRadius = 190f
+        val dot = 2f
+        val pitch = 15f
+        val ringInner = 104.5f
+        val innerRgb = floatArrayOf(0xF9.toFloat(), 0xF9.toFloat(), 0xF9.toFloat())
+        val outerRgb = floatArrayOf(0x9F.toFloat(), 0xAB.toFloat(), 0xB2.toFloat())
+
+        val waveFront = 200f * (1f - Math.pow((1f - progress).toDouble(), 1.5).toFloat())
+        val waveStrength = Math.pow((1f - progress).toDouble(), 0.6).toFloat()
+
+        val brush = Brush.radialGradient(
+            colors = listOf(Color(0xFFF9F9F9), Color(0xFF9FABB2)),
+            center = center,
+            radius = clipRadius * unit,
+        )
+        val clip = androidx.compose.ui.graphics.Path().apply {
+            addOval(
+                androidx.compose.ui.geometry.Rect(
+                    center = center,
+                    radius = clipRadius * unit,
+                )
+            )
+        }
+
+        clipPath(clip) {
+            val half = (clipRadius / pitch).toInt()
+            for (row in -half until half) {
+                for (column in -half until half) {
+                    val x = (column + 0.5f) * pitch
+                    val y = (row + 0.5f) * pitch
+                    val distance = kotlin.math.sqrt(x * x + y * y)
+                    if (distance >= clipRadius + dot) continue
+                    val point = Offset(center.x + x * unit, center.y + y * unit)
+                    val offset = (distance - waveFront) / 16f
+                    val strength = waveStrength * kotlin.math.exp(-offset * offset)
+                    val insideRing = distance < ringInner
+                    if (strength > 0.03f) {
+                        // 물결이 지나가는 점은 원래 색에서 흰색 쪽으로 섞고 조금 키운다.
+                        // 링 안쪽은 평소에 비어 있으므로 흰 점이 물결 세기만큼 나타났다 사라진다.
+                        val radius = (dot + 1.1f * strength) * unit
+                        val color = if (insideRing) {
+                            Color.White.copy(alpha = minOf(1f, strength * 1.2f))
+                        } else {
+                            val t = minOf(1f, distance / clipRadius)
+                            val w = minOf(1f, strength)
+                            fun channel(i: Int): Float {
+                                val base = innerRgb[i] + (outerRgb[i] - innerRgb[i]) * t
+                                return (base + (255f - base) * w) / 255f
+                            }
+                            Color(channel(0), channel(1), channel(2))
+                        }
+                        drawCircle(color = color, radius = radius, center = point)
+                    } else if (!insideRing) {
+                        drawCircle(brush = brush, radius = dot * unit, center = point)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun AnalysisHeader(onClose: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(72.dp)) {
+    // 시안: 헤더 높이 64, 제목 Pretendard Bold 18(#0D0D0D), 닫기 버튼 40x40.
+    Box(Modifier.fillMaxWidth().height(64.dp)) {
         Text(
             stringResource(R.string.analysis_progress_header_title),
             modifier = Modifier.align(Alignment.Center),
-            color = Color.Black,
-            fontSize = 20.sp,
+            color = Color(0xFF0D0D0D),
+            fontSize = 18.sp,
+            lineHeight = 22.5.sp,
             fontWeight = FontWeight.Bold,
         )
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .size(46.dp)
-                .shadow(7.dp, CircleShape)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = .76f))
-                .border(1.dp, Color.White.copy(alpha = .9f), CircleShape)
-                .clickable(onClick = onClose),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Rounded.Close, stringResource(R.string.analysis_progress_close_content_description), tint = Color.Black, modifier = Modifier.size(27.dp))
+        FigmaCircleButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterEnd)) {
+            // 시안: X 모양 14 (#0D0D0D). Material Close 는 24 칸 안에서 14 를 쓴다.
+            FigmaCloseIcon()
         }
     }
 }

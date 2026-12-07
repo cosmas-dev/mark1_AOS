@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity android:name=".MainActivity" android:enabled="${linearLfaEnabled}" />
+        <activity
+            android:name=".analyzer.DotSeedActivity"
+            android:exported="true"
+            android:label="dot_dataset 넣기" />
+        <activity
+            android:name=".analyzer.DotPreviewActivity"
+            android:exported="true"
+            android:label="D-FREE 4스팟 테스트">
+            <!-- [임시 비활성] 4스팟 테스트 아이콘. 다시 보려면 주석을 푼다(adb 로는 계속 실행할 수 있다).
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            -->
+        </activity>
+    </application>
+</manifest>

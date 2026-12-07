@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-04",
+  "avd": "Pixel 9 API 35 / emulator-5554",
+  "shadow_build": "release-derived, development APK signing",
+  "launch": [
+    "Login"
+  ],
+  "apk_inspection": {
+    "shadow": {
+      "sha256": "7c7203969886b9e52cd25ea33c29269f8f19fc0c2a3666a25c252702d3712281",
+      "shadow_observer": true,
+      "debug_preview": false,
+      "debug_dot": false,
+      "head10_debug": false,
+      "model_assets": [
+        "assets/mlkit_barcode_models/barcode_ssd_mobilenet_v1_dmp25_quant.tflite",
+        "assets/mlkit_barcode_models/oned_auto_regressor_mobile.tflite",
+        "assets/mlkit_barcode_models/oned_feature_extractor_mobile.tflite"
+      ]
+    },
+    "release": {
+      "sha256": "3a95ccabdcc84a25e47e4395122f5de5a129ca30f0a60d720fa1b5ce54aee9b4",
+      "shadow_observer": false,
+      "debug_preview": false,
+      "debug_dot": false,
+      "head10_debug": false,
+      "model_assets": [
+        "assets/mlkit_barcode_models/barcode_ssd_mobilenet_v1_dmp25_quant.tflite",
+        "assets/mlkit_barcode_models/oned_auto_regressor_mobile.tflite",
+        "assets/mlkit_barcode_models/oned_feature_extractor_mobile.tflite"
+      ]
+    }
+  },
+  "shadow_tests": 13,
+  "normal_tests": 47,
+  "release_unit_tests": {
+    "tests": 79,
+    "skipped": 1,
+    "failures": 0,
+    "errors": 0
+  },
+  "shadow_model_probe": {
+    "runtime": "LiteRT 2.3.2 CPU, instrumentation only",
+    "sha256": "fb57f071461cc90b9f8ef4c8b28c331ec1d0a88963353cbf2ab04e18fd660774",
+    "expected_float_outputs": 8,
+    "absolute_tolerance": 1e-05
+  },
+  "explanation_source": "Signed replay of existing 03 fixture",
+  "actual_reading_lora_trained": false,
+  "actual_reading_slm_generated": false,
+  "frozen_ces_sha256": "9989509574c3d77cd570d4bb21d4526fdb1fed3dacea8f7ebda022f8c1b40acb"
+}

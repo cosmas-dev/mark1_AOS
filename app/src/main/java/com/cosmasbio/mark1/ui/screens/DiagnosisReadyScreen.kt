@@ -34,7 +34,7 @@ fun DiagnosisReadyScreen(
         topBar = {
             TopAppBar(
                 title = { Text(title) },
-                navigationIcon = { TextButton(onClick = onBack) { Text("뒤로") } },
+                navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
             )
         },
     ) { innerPadding ->

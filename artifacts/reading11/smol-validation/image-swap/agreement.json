@@ -1,0 +1,7 @@
+{
+  "samples": 40,
+  "changed_raw": 7,
+  "original_both_correct": 25,
+  "swapped_both_correct_against_original": 21,
+  "donor_target_differs": 32
+}

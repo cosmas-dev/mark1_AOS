@@ -119,6 +119,11 @@ data class CaptureResult(
     // 촬영 직후 계산한 원본 이미지 SHA-256 (무결성 검증용)
     val imageSha256: String = "",
     val capturedAtMillis: Long = 0L,
+    val resultStatus: com.cosmasbio.mark1.data.local.ResultStatus = com.cosmasbio.mark1.data.local.ResultStatus.LEGACY,
+    val resultSerial: String? = null,
+    val resultImagePath: String? = null,
+    val resultSha256: String? = null,
+    val resultError: String? = null,
 )
 
 data class CaptureUiState(
@@ -140,6 +145,17 @@ data class LoginUiState(
     val error: String? = null,
 )
 
+enum class ExamHistorySearchField { All, Name, DiagnosisType, Organization }
+
+data class ExamHistoryQuery(
+    val fromMillis: Long = Long.MIN_VALUE,
+    val throughMillis: Long = Long.MAX_VALUE,
+    val searchText: String = "",
+    val searchField: ExamHistorySearchField = ExamHistorySearchField.All,
+)
+
+data class ExamHistoryPage(val rows: List<ExamHistoryRow>, val hasMore: Boolean)
+
 /** Diagnosis Report 화면의 검사 이력 한 줄. captures/persons/analysis_results를 조인한 결과. */
 data class ExamHistoryRow(
     val captureId: String,
@@ -149,9 +165,29 @@ data class ExamHistoryRow(
     val diagnosisType: String,
     val diagnosisItems: String,
     val capturedAt: Long,
-    val positive: Boolean,
+    val analysisChannel: String?,
+    val tDetected: Boolean?,
+    val tWeak: Boolean?,
+    val hasLinePosition: Boolean,
     /** 서버 전송 상태. 검사 목록에 "전송 대기 / 전송 완료 / 조치 필요" 등으로 보여준다. */
     val syncStatus: com.cosmasbio.mark1.data.local.SyncStatus,
     /** 서버의 판독 상태(예: `uninterpreted`). null 이면 서버가 알려준 적 없음(이전 버전에서 올린 건 등). */
     val interpretationStatus: String?,
+    val readingRevision: Int? = null,
+    val hasReadingLanes: Boolean = false,
 )
+
+/** Optical evidence from the legacy analyzer. These states carry no analyte verdict. */
+enum class LegacyTSignal { NO_ANALYSIS, UNAVAILABLE, DETECTED, WEAK, NOT_DETECTED }
+
+private val legacyStripChannels = setOf("단일라인_그레이", "단일라인_컬러", "면적평균_그레이", "면적평균_컬러")
+
+fun ExamHistoryRow.legacyTSignal(): LegacyTSignal = when {
+    analysisChannel == null -> LegacyTSignal.NO_ANALYSIS
+    analysisChannel == "DEMO" || analysisChannel == "DOT_INT8" -> LegacyTSignal.UNAVAILABLE
+    !hasLinePosition && analysisChannel !in legacyStripChannels -> LegacyTSignal.UNAVAILABLE
+    tDetected == null || tWeak == null || (tDetected && tWeak) -> LegacyTSignal.UNAVAILABLE
+    tDetected -> LegacyTSignal.DETECTED
+    tWeak -> LegacyTSignal.WEAK
+    else -> LegacyTSignal.NOT_DETECTED
+}

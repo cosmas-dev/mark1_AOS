@@ -1,5 +1,6 @@
 package com.cosmasbio.mark1.data.repository
 
+import androidx.room.invalidationTrackerFlow
 import androidx.room.withTransaction
 import com.cosmasbio.mark1.data.local.AnalysisEntity
 import com.cosmasbio.mark1.data.local.CaptureEntity
@@ -10,11 +11,21 @@ import com.cosmasbio.mark1.data.local.SyncStatus
 import com.cosmasbio.mark1.data.sync.UploadRepository
 import com.cosmasbio.mark1.model.AnalysisReport
 import com.cosmasbio.mark1.model.CaptureResult
+import com.cosmasbio.mark1.model.ExamHistoryPage
+import com.cosmasbio.mark1.model.ExamHistoryQuery
 import com.cosmasbio.mark1.model.ExamHistoryRow
+import com.cosmasbio.mark1.model.ExamHistorySearchField
 import com.cosmasbio.mark1.model.PersonInfo
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import java.util.UUID
 
+
+private const val EXAM_HISTORY_PAGE_SIZE = 30
 
 /**
  * 검사 데이터 로컬 저장소.
@@ -39,9 +50,10 @@ class ExamRepository(private val db: Mark1Database) : UploadRepository {
         val captureId = capture.captureId.ifBlank { UUID.randomUUID().toString() }
 
         db.withTransaction {
+            if (db.captureDao().findById(captureId) != null) return@withTransaction
             val personId = resolvePersonId(person, now)
 
-            db.captureDao().upsert(
+            db.captureDao().insert(
                 CaptureEntity(
                     captureId = captureId,
                     personId = personId,
@@ -50,7 +62,9 @@ class ExamRepository(private val db: Mark1Database) : UploadRepository {
                     localImagePath = capture.imagePath,
                     remoteImageKey = null,
                     imageSha256 = capture.imageSha256,
+                    sourceImageSha256 = capture.imageSha256,
                     syncStatus = SyncStatus.LOCAL,
+                    resultStatus = com.cosmasbio.mark1.data.local.ResultStatus.PENDING,
                     updatedAt = now,
                     ownerUserId = ownerUserId,
                 )
@@ -111,6 +125,7 @@ class ExamRepository(private val db: Mark1Database) : UploadRepository {
                 phoneNumber = person.phoneNumber,
                 organization = person.organization,
                 createdAt = now,
+                registrationLocation = person.registrationLocation,
             )
         )
         return personId
@@ -131,7 +146,17 @@ class ExamRepository(private val db: Mark1Database) : UploadRepository {
 
     /** 대상자 등록 화면에서 "등록"을 누르는 즉시 저장해, 검사를 하지 않아도 목록에 남게 한다. */
     suspend fun registerPerson(info: PersonInfo): String? =
-        db.withTransaction { resolvePersonId(info, System.currentTimeMillis()) }
+        db.withTransaction {
+            resolvePersonId(info, System.currentTimeMillis())?.also { saveRegistrationLocation(it, info) }
+        }
+
+    private suspend fun saveRegistrationLocation(personId: String, info: PersonInfo) {
+        // Missing location in an older editor must not erase a previously saved fix.
+        info.registrationLocation?.let {
+            db.personDao().updateRegistrationLocation(personId, it.regionName, it.latitude,
+                it.longitude, it.accuracyMeters, it.capturedAt)
+        }
+    }
 
     suspend fun markUploadPending(captureId: String) {
         db.captureDao().updateSyncStatus(captureId, SyncStatus.UPLOAD_PENDING)
@@ -148,6 +173,9 @@ class ExamRepository(private val db: Mark1Database) : UploadRepository {
         db.analysisDao().findByCaptureId(captureId)
 
     /** 저장된 최신 검사 행. 전송 중에 갱신된 단계 상태를 다시 읽을 때 쓴다. */
+    suspend fun storedExamIndex(personId: String?, ownerUserId: String?, includeLegacy: Boolean = true) =
+        db.localReadingDao().examIndex(personId, ownerUserId, includeLegacy)
+
     suspend fun captureById(captureId: String): CaptureEntity? = db.captureDao().findById(captureId)
 
     /** "다시 시도": 조치 필요로 멈춘 검사를 전송 대기로 돌린다. 돌렸으면 true. */
@@ -159,7 +187,55 @@ class ExamRepository(private val db: Mark1Database) : UploadRepository {
 
     suspend fun unsyncedCount(): Int = db.captureDao().countUnsynced()
 
-    fun examHistory(): Flow<List<ExamHistoryRow>> = db.captureDao().observeExamHistory()
+    fun latestExamTime(includeReader: Boolean = false, readerOwner: String? = null, readerPerson: String? = null): Flow<Long?> =
+        db.captureDao().observeLatestExamTime(includeReader, readerOwner, readerPerson)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun examHistory(query: ExamHistoryQuery, requestedPages: StateFlow<Int>, includeReader: Boolean = false,
+                    readerOwner: String? = null, readerPerson: String? = null): Flow<ExamHistoryPage> =
+        db.invalidationTrackerFlow("captures", "persons", "analysis_results", "local_readings", "local_reading_lanes")
+            .flatMapLatest {
+                flow {
+                    var cursor: ExamHistoryRow? = null
+                    var hasMore = true
+                    val matches = mutableListOf<ExamHistoryRow>()
+                    requestedPages.collect { pages ->
+                        val requestedSize = pages * EXAM_HISTORY_PAGE_SIZE
+                        while (matches.size < requestedSize && hasMore) {
+                            val batch = db.captureDao().loadExamHistory(
+                                fromMillis = query.fromMillis,
+                                throughMillis = cursor?.capturedAt ?: query.throughMillis,
+                                beforeId = cursor?.captureId,
+                                limit = EXAM_HISTORY_PAGE_SIZE + 1,
+                                includeReader = includeReader, readerOwner = readerOwner, readerPerson = readerPerson,
+                                beforeReader = cursor?.readingRevision != null,
+                            )
+                            // The extra row tells us if another batch exists.
+                            hasMore = batch.size > EXAM_HISTORY_PAGE_SIZE
+                            val rows = batch.take(EXAM_HISTORY_PAGE_SIZE)
+                            cursor = rows.lastOrNull()
+                            matches += if (query.searchText.isEmpty()) rows else rows.filter { it.matchesSearch(query) }
+                        }
+                        emit(ExamHistoryPage(matches.take(requestedSize), hasMore || matches.size > requestedSize))
+                    }
+                }
+            }
+            .distinctUntilChanged()
+
+    private fun ExamHistoryRow.matchesSearch(query: ExamHistoryQuery): Boolean {
+        val text = query.searchText
+        // Keep Kotlin's Unicode case-insensitive matching for names and organizations.
+        return when (query.searchField) {
+            ExamHistorySearchField.All ->
+                personName.contains(text, ignoreCase = true) ||
+                    diagnosisType.contains(text, ignoreCase = true) ||
+                    diagnosisItems.contains(text, ignoreCase = true) ||
+                    organization.contains(text, ignoreCase = true)
+            ExamHistorySearchField.Name -> personName.contains(text, ignoreCase = true)
+            ExamHistorySearchField.DiagnosisType -> diagnosisType.contains(text, ignoreCase = true)
+            ExamHistorySearchField.Organization -> organization.contains(text, ignoreCase = true)
+        }
+    }
 
     /** Diagnosis Report에서 과거 검사 하나를 눌렀을 때, 저장된 촬영/분석 결과를 다시 조립한다. */
     suspend fun captureResultOf(captureId: String): CaptureResult? {
@@ -200,6 +276,11 @@ class ExamRepository(private val db: Mark1Database) : UploadRepository {
             captureId = capture.captureId,
             imageSha256 = capture.imageSha256,
             capturedAtMillis = capture.capturedAt,
+            resultStatus = capture.resultStatus,
+            resultSerial = capture.resultSerial,
+            resultImagePath = capture.resultImagePath,
+            resultSha256 = capture.resultSha256,
+            resultError = capture.resultError,
         )
     }
 
@@ -211,6 +292,8 @@ class ExamRepository(private val db: Mark1Database) : UploadRepository {
             email = entity.email,
             phoneNumber = entity.phoneNumber,
             organization = entity.organization,
+            personId = entity.personId,
+            registrationLocation = entity.registrationLocation,
         )
     }
 
@@ -218,7 +301,7 @@ class ExamRepository(private val db: Mark1Database) : UploadRepository {
      * 대상자 정보를 저장한다. personId가 있으면 그 사람 레코드를 그대로 갱신하고,
      * 없으면 이름+생년월일로 기존 인물을 찾아 재사용하거나 새로 만든다([resolvePersonId]).
      */
-    suspend fun savePersonInfo(info: PersonInfo, personId: String?): String? {
+    suspend fun savePersonInfo(info: PersonInfo, personId: String?): String? = db.withTransaction {
         val now = System.currentTimeMillis()
         if (personId != null) {
             // upsert(REPLACE) 대신 UPDATE를 써서, 같은 사람의 다른 촬영 기록이
@@ -231,9 +314,10 @@ class ExamRepository(private val db: Mark1Database) : UploadRepository {
                 phoneNumber = info.phoneNumber,
                 organization = info.organization,
             )
-            return personId
+            saveRegistrationLocation(personId, info)
+            return@withTransaction personId
         }
-        return resolvePersonId(info, now)
+        resolvePersonId(info, now)?.also { saveRegistrationLocation(it, info) }
     }
 
     /**

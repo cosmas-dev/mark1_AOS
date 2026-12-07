@@ -53,6 +53,136 @@ class CaptureUploaderTest {
         Fixtures.capture(captureId, image.absolutePath)
     private fun RecordedRequest.json(): JsonObject = Json.parseToJsonElement(body.readUtf8()).jsonObject
 
+    @Test fun phase1_results_never_enter_legacy_upload_or_mutate_state() = runBlocking {
+        val r = repo()
+        val uploader = uploader(r).first
+        for (status in listOf(com.cosmasbio.mark1.data.local.ResultStatus.PENDING,
+            com.cosmasbio.mark1.data.local.ResultStatus.FAILED, com.cosmasbio.mark1.data.local.ResultStatus.READY)) {
+            val outcome = uploader.upload(capture().copy(resultStatus = status), Fixtures.USER)
+            assertTrue(outcome is UploadOutcome.Failed)
+        }
+        assertEquals(0, server.requestCount)
+        assertTrue(r.history.isEmpty())
+    }
+
+    @Test fun explicit_original_upload_keeps_watermark_pending_and_reuses_upload_id() = runBlocking {
+        repeat(4) { server.enqueue(ok()) }
+        val original = capture()
+        val resultFile = tmp.newFile("result.png").apply { writeText("result fixture") }
+        val ready = original.copy(
+            resultStatus = com.cosmasbio.mark1.data.local.ResultStatus.READY,
+            imageSha256 = com.cosmasbio.mark1.data.integrity.IntegrityHasher.sha256(java.io.File(original.localImagePath)),
+            resultImagePath = resultFile.path,
+            resultSha256 = com.cosmasbio.mark1.data.integrity.IntegrityHasher.sha256(resultFile),
+            resultSerial = "fixed-serial",
+        )
+        val r = repo()
+        val instance = uploader(r).first
+        assertEquals(UploadOutcome.OriginalOnlyCompleted, instance.uploadOriginalOnly(ready, Fixtures.USER))
+        val saved = r.saved.getValue(captureId)
+        assertEquals(SyncStatus.LOCAL, saved.syncStatus)
+        assertFalse(saved.resultImageSynced)
+        assertEquals(ready.resultSha256, saved.resultSha256)
+        assertTrue(saved.imageSynced && saved.analysisSynced)
+        assertEquals(UploadOutcome.OriginalOnlyCompleted, instance.uploadOriginalOnly(saved, Fixtures.USER))
+        assertEquals(saved.uploadId, r.saved.getValue(captureId).uploadId)
+        assertEquals(4, server.requestCount)
+    }
+
+    private fun finalCapture(): com.cosmasbio.mark1.data.local.CaptureEntity {
+        val c = capture()
+        val file = tmp.newFile("final-${java.util.UUID.randomUUID()}.png").apply { writeText("final PNG byte fixture") }
+        val issuer = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+        val payload = com.cosmasbio.mark1.data.integrity.ResultPayload(
+            schemaVersion = 1, appVersion = "1.0", captureId = c.captureId, issuerId = issuer, resultSequence = 1,
+            resultSerial = com.cosmasbio.mark1.data.integrity.ResultSerialGenerator.serial(issuer, 1),
+            capturedAtUtc = utcMillis(c.capturedAt), resultCreatedAtUtc = utcMillis(c.capturedAt),
+            displayTimeZone = "UTC", displayTimeText = "test", sourceImageSha256 = "1".repeat(64),
+            localDeviceLabel = "reader", localTestType = "test", channelName = "green",
+            cPosition = 1, tPosition = null, tDetected = false, tWeak = false, h1SplitValid = false)
+        val raw = payload.canonical()
+        val hash = com.cosmasbio.mark1.data.integrity.IntegrityHasher.sha256(file)
+        return c.copy(localImagePath = file.path, imageSha256 = hash, resultImagePath = file.path, resultSha256 = hash,
+            sourceImageSha256 = payload.sourceImageSha256, imageRole = "WATERMARKED_RESULT",
+            resultStatus = com.cosmasbio.mark1.data.local.ResultStatus.READY, resultSerial = payload.resultSerial,
+            resultIssuerId = issuer, resultSequence = 1, payloadCanonical = raw,
+            payloadHash = com.cosmasbio.mark1.data.integrity.IntegrityHasher.sha256(raw))
+    }
+
+    private fun verified(c: com.cosmasbio.mark1.data.local.CaptureEntity, hash: String = c.imageSha256) = ok(
+        """{"capture_id":"${c.captureId}","upload_id":"single-upload","image_role":"WATERMARKED_RESULT",
+            "image_received":true,"integrity_status":"VERIFIED","image_sha256":"$hash",
+            "result_serial":"${c.resultSerial}","image_key":"captures/final.png","sync_status":"PENDING"}""")
+
+    private fun finalUploader(r: FakeUploadRepository) = CaptureUploader(r, Harness.create(server, store).session,
+        newUploadId = { "single-upload" })
+
+    @Test fun final_image_uses_existing_api_and_only_verified_complete_can_sync() = runBlocking {
+        val c = finalCapture(); val r = repo()
+        server.enqueue(ok()); server.enqueue(ok()); server.enqueue(verified(c))
+        server.enqueue(ok("""{"sync_status":"COMPLETE","interpretation_status":"uninterpreted"}"""))
+        assertEquals(UploadOutcome.Completed, finalUploader(r).upload(c, Fixtures.USER))
+        server.takeRequest()
+        val metadata = server.takeRequest().json()
+        assertEquals("WATERMARKED_RESULT", metadata["image_role"]!!.jsonPrimitive.content)
+        assertEquals(c.imageSha256, metadata["image_sha256"]!!.jsonPrimitive.content)
+        assertEquals(c.sourceImageSha256, metadata["source_image_sha256"]!!.jsonPrimitive.content)
+        assertEquals(c.payloadCanonical, metadata["payload_canonical"]!!.jsonPrimitive.content)
+        val request = server.takeRequest()
+        assertEquals("/api/v1/captures/$captureId/image", request.path)
+        val bytes = request.body.readByteArray()
+        assertTrue(indexOf(bytes, java.io.File(c.localImagePath).readBytes()) >= 0)
+        assertTrue(String(bytes).contains("Content-Type: image/png"))
+        assertEquals("/api/v1/captures/$captureId/analysis", server.takeRequest().path)
+        assertEquals(4, server.requestCount)
+        assertTrue(r.saved.getValue(captureId).resultImageSynced)
+        assertEquals(SyncStatus.SYNCED, r.saved.getValue(captureId).syncStatus)
+    }
+
+    @Test fun unverified_200_is_action_required_and_retries_same_image_and_upload() = runBlocking {
+        val c = finalCapture(); val r = repo()
+        server.enqueue(ok()); server.enqueue(ok()); server.enqueue(ok("""{"sync_status":"COMPLETE"}"""))
+        val outcome = finalUploader(r).upload(c, Fixtures.USER)
+        assertTrue(outcome is UploadOutcome.Failed && outcome.kind == FailureKind.ACTION_REQUIRED)
+        val saved = r.saved.getValue(captureId)
+        assertFalse(saved.imageSynced); assertFalse(saved.resultImageSynced)
+        assertEquals(SyncStatus.ACTION_REQUIRED, saved.syncStatus)
+        repeat(3) { server.takeRequest() }
+        server.enqueue(verified(c)); server.enqueue(ok("""{"sync_status":"COMPLETE"}"""))
+        assertEquals(UploadOutcome.Completed, finalUploader(r).upload(saved, Fixtures.USER))
+        assertEquals("single-upload", server.takeRequest().getHeader("X-Upload-Id"))
+        assertEquals("/api/v1/captures/$captureId/analysis", server.takeRequest().path)
+    }
+
+    @Test fun verified_response_with_wrong_hash_cannot_mark_image_received() = runBlocking {
+        val c = finalCapture(); val r = repo()
+        server.enqueue(ok()); server.enqueue(ok()); server.enqueue(verified(c, "0".repeat(64)))
+        val outcome = finalUploader(r).upload(c, Fixtures.USER)
+        assertTrue(outcome is UploadOutcome.Failed && outcome.kind == FailureKind.ACTION_REQUIRED)
+        assertFalse(r.saved.getValue(captureId).imageSynced)
+    }
+
+    @Test fun final_file_tampering_and_wrong_owner_stop_before_network() = runBlocking {
+        val c = finalCapture(); val r = repo()
+        assertTrue(finalUploader(r).upload(c.copy(ownerUserId = "another"), Fixtures.USER) is UploadOutcome.Failed)
+        java.io.File(c.localImagePath).appendText("changed")
+        val outcome = finalUploader(r).upload(c, Fixtures.USER)
+        assertTrue(outcome is UploadOutcome.Failed && outcome.kind == FailureKind.ACTION_REQUIRED)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test fun final_image_requires_overall_complete_after_analysis() = runBlocking {
+        val c = finalCapture(); val r = repo()
+        server.enqueue(ok()); server.enqueue(ok()); server.enqueue(verified(c)); server.enqueue(ok("""{"sync_status":"PENDING"}"""))
+        assertTrue(finalUploader(r).upload(c, Fixtures.USER) is UploadOutcome.Failed)
+        assertEquals(SyncStatus.ACTION_REQUIRED, r.saved.getValue(captureId).syncStatus)
+        assertFalse(r.saved.getValue(captureId).analysisSynced)
+        repeat(4) { server.takeRequest() }
+        server.enqueue(ok("""{"sync_status":"COMPLETE"}"""))
+        assertEquals(UploadOutcome.Completed, finalUploader(r).upload(r.saved.getValue(captureId), Fixtures.USER))
+        assertEquals("/api/v1/captures/$captureId/analysis", server.takeRequest().path)
+    }
+
     // ── 정상 전송 ──────────────────────────────────────────────
 
     @Test fun 정상_전송은_네_단계를_순서대로_보내고_같은_upload_id로_연결한다() = runBlocking {

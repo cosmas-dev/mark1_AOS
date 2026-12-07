@@ -30,9 +30,9 @@ interface ServerAuth {
  * 앱에 로그인한 계정의 서버 인증 세션.
  *
  * - 저장된 액세스 토큰이 유효하면 재사용하고(`expires_in` 기준), 만료되면 리프레시 토큰으로 갱신한다.
- * - 리프레시가 **영구적으로 거부**(400/401/403)됐을 때만 저장된 토큰을 버리고 비밀번호로 로그인한다.
- *   429 · 5xx · 네트워크 오류는 세션을 지우지 않고 그대로 던져서 나중에 다시 시도하게 한다.
- * - 로그인이 401/403 으로 거부되면(계정 정보가 맞지 않음) [CredentialsRejectedException] 을 던진다.
+ * - 리프레시가 400/401로 거부됐을 때만 저장된 토큰을 버리고 비밀번호로 로그인한다.
+ *   403은 권한 조치가 필요하다. 그 외 오류도 세션을 지우거나 비밀번호 로그인으로 우회하지 않는다.
+ * - 로그인이 401로 거부되면 [CredentialsRejectedException]을 던지고, 403의 서버 오류 코드는 보존한다.
  * - 동시에 여러 곳에서 401 을 받아도 [refreshMutex] 로 갱신을 하나로 합친다.
  */
 class ServerAuthSession(
@@ -72,8 +72,8 @@ class ServerAuthSession(
                 val reply = apiFactory(baseUrl, null).refresh(RefreshRequestDto(refreshToken)).toReply()
                 return adopt(reply)
             } catch (e: ServerHttpException) {
-                if (classifyFailure(e) == FailureKind.TRANSIENT) throw e
-                // 400/401/403: 리프레시 토큰이 폐기·만료됐다. 이때만 토큰을 버리고 로그인한다.
+                if (e.code != 400 && e.code != 401) throw e
+                // 400/401: 리프레시 토큰이 폐기·만료됐다. 이때만 토큰을 버리고 로그인한다.
                 Log.i(TAG, "리프레시 토큰 거부(${e.code}) - 로그인으로 전환")
                 store.clearTokens()
             }
@@ -84,7 +84,7 @@ class ServerAuthSession(
                 .toReply()
             return adopt(reply)
         } catch (e: ServerHttpException) {
-            if (e.code == 401 || e.code == 403) throw CredentialsRejectedException(e.code)
+            if (e.code == 401) throw CredentialsRejectedException(e.code)
             throw e
         }
     }
@@ -112,9 +112,9 @@ class ServerAuthSession(
 
 /** 토큰 응답(로그인·갱신)에서 토큰을 읽는다. `access_token` 이 없으면 서버 계약 불일치로 본다. */
 internal fun ServerReply.toTokens(): TokenResponseDto {
-    val obj = json ?: throw ServerContractException("토큰 응답 본문이 비어 있음")
+    val obj = json ?: throw ServerContractException("Token response body is empty")
     val access = obj["access_token"]?.jsonPrimitive?.contentOrNull
-        ?: throw ServerContractException("access_token 이 없음")
+        ?: throw ServerContractException("access_token is missing")
     return TokenResponseDto(
         accessToken = access,
         refreshToken = obj["refresh_token"]?.jsonPrimitive?.contentOrNull.orEmpty(),
@@ -134,5 +134,5 @@ suspend fun serverLogin(
 ): TokenResponseDto =
     apiFactory(baseUrl, null).login(LoginRequestDto(userId = userId, password = password)).toReply().toTokens()
 
-/** 로그인이 401/403 으로 거부됨: 저장된 계정 정보가 서버에서 유효하지 않다. 자동 재시도로 해결되지 않는다. */
-class CredentialsRejectedException(val code: Int) : Exception("서버가 로그인을 거부함(HTTP $code)")
+/** 로그인이 401로 거부됨: 저장된 계정 정보가 서버에서 유효하지 않다. */
+class CredentialsRejectedException(val code: Int) : Exception("Server rejected the sign-in (HTTP $code)")

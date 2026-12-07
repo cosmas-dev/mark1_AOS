@@ -23,6 +23,11 @@
 package com.cosmasbio.mark1.analyzer
 
 import android.util.Log
+import com.cosmasbio.mark1.data.input.KitQr
+import com.cosmasbio.mark1.data.input.ReaderInput
+import com.cosmasbio.mark1.data.integrity.IntegrityHasher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.cosmasbio.mark1.model.AnalysisReport
 import org.json.JSONObject
 import java.io.File
@@ -30,6 +35,43 @@ import java.io.File
 class IvdAnalyzerRepository(
     private val nativeAnalyzer: NativeIvdAnalyzer = NativeIvdAnalyzer(),
 ) {
+    internal suspend fun measureKit(
+        input: ReaderInput, capturedKit: () -> KitQr, alignmentProfile: KitAlignmentProfile? = null,
+        calibration: PhotometryCalibration? = null, original: suspend () -> ByteArray,
+    ): PhotometryResult = withContext(Dispatchers.Default) {
+        input.alignmentFrameHold()?.let { return@withContext it.photometryHold() }
+        if (alignmentProfile == null) return@withContext KitAlignment.Reason.NO_PROFILE.photometryHold()
+        val kit = capturedKit()
+        val alignment = alignKit(input, kit, alignmentProfile, original)
+        nativeAnalyzer.measureLanes(alignment, kit, calibration)
+    }
+
+    internal suspend fun alignKit(
+        input: ReaderInput,
+        kit: KitQr,
+        profile: KitAlignmentProfile? = null,
+        original: suspend () -> ByteArray,
+    ): KitAlignment = withContext(Dispatchers.Default) {
+        fun held(reason: KitAlignment.Reason) = KitAlignment.Held(reason)
+        input.alignmentFrameHold()?.let { return@withContext held(it) }
+        if (profile == null || profile.panel != kit.panel || profile.calibration != kit.calibration ||
+            profile.readerModel != input.readerModel
+        ) return@withContext held(KitAlignment.Reason.NO_PROFILE)
+        val frame = original()
+        if (IntegrityHasher.sha256(frame.inputStream()) != input.imageSha256)
+            return@withContext held(KitAlignment.Reason.INVALID_FRAME)
+        val normalized = FloatArray(KitAlignment.WIDTH * KitAlignment.HEIGHT)
+        val transform = DoubleArray(9)
+        val status = nativeAnalyzer.nativeAlignKit(frame, profile.referencePng, profile.whitePng,
+            profile.anchorRects, profile.maxErrorPx, profile.minInlierRatio, profile.whiteFloor,
+            normalized, transform)
+        if (status == "ALIGNED") {
+            KitAlignment.Aligned(input.captureId, input.imageSha256, profile.version, transform, normalized)
+        } else {
+            held(KitAlignment.Reason.valueOf(status))
+        }
+    }
+
     suspend fun analyzeStrip(
         imagePath: String,
         outputDir: String,

@@ -1,0 +1,84 @@
+{
+  "record": "dfree.rvlm.result/1",
+  "capture_id": "03000000-0000-4000-8000-000000000001",
+  "record_ref": "TEST-RECORD-03",
+  "image_sha256": "1459b1500ea1059949534d20967c251f90adb79be8900a8aba8b2277f0a7af57",
+  "cartridge": {
+    "lot": "TEST-LOT-03",
+    "serial": "TEST-KIT-03",
+    "panel_id": "THC-FYL-2",
+    "cal_ver": "test-cal-1"
+  },
+  "lanes": [
+    {
+      "lane": "L1",
+      "analyte": "THC",
+      "band": "NEGATIVE",
+      "tc": {
+        "p05": 0.66,
+        "p50": 0.71,
+        "p95": 0.76
+      },
+      "conc_interval": "BELOW_CUTOFF",
+      "cutoff_regime": "test-initial",
+      "cutoff_ngml": 4.0,
+      "qc_codes": []
+    },
+    {
+      "lane": "L2",
+      "analyte": "FYL",
+      "band": "POSITIVE",
+      "tc": {
+        "p05": 0.27,
+        "p50": 0.31,
+        "p95": 0.35
+      },
+      "conc_interval": "CUTOFF_TO_2X",
+      "cutoff_regime": "test-initial",
+      "cutoff_ngml": 4.0,
+      "qc_codes": []
+    }
+  ],
+  "evidence": {
+    "frame": "test-20x20",
+    "units": "px_xywh",
+    "spots": {
+      "S.L1.C": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "S.L1.T": [
+        3,
+        12,
+        3,
+        3
+      ],
+      "S.L2.C": [
+        12,
+        3,
+        3,
+        3
+      ],
+      "S.L2.T": [
+        12,
+        12,
+        3,
+        3
+      ]
+    }
+  },
+  "l1_delta_ok": true,
+  "verifier": [
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V6"
+  ],
+  "model_ver": "test-rvlm-1",
+  "policy_ver": "test-US-CA-1",
+  "tier": "A"
+}

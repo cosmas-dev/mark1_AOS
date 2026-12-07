@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,16 +21,22 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.LocationOn
@@ -46,15 +53,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalDensity
@@ -62,8 +77,8 @@ import androidx.compose.ui.res.stringResource
 import com.cosmasbio.mark1.R
 import com.cosmasbio.mark1.model.CaptureResult
 
-private val ReportTop = Color(0xFFE8F0F5)
-private val ReportBottom = Color(0xFFC5D1D9)
+private val ReportTop = Color(0xFFE8EEF2)
+private val ReportBottom = Color(0xFFBBC5CC)
 
 @Composable
 fun ReportResultScreen(
@@ -72,58 +87,64 @@ fun ReportResultScreen(
     onBack: () -> Unit,
     onRestart: () -> Unit,
     onSaveAndAct: () -> Unit,
+    onOpenResultImage: () -> Unit,
     onFindDoctor: (query: String) -> Unit,
     modifier: Modifier = Modifier,
+    showStoredSpotReplay: Boolean = false,
 ) {
     var detailsSelected by remember { mutableStateOf(false) }
+    val bottomPadding = 8.dp
     Box(
-        modifier = modifier
-            .fillMaxSize()
+        modifier = modifier.fillMaxSize()
             .background(Brush.verticalGradient(listOf(ReportTop, ReportBottom)))
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+            .statusBarsPadding().navigationBarsPadding(),
     ) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
-            ReportHeader(onBack)
-            // 실제 검사(촬영) 시각. 결과를 아직 불러오지 못했으면 비워 둔다.
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+            ReportHeader(onBack, onOpenResultImage)
+            Spacer(Modifier.height(20.dp))
             val capturedAt = captureResult?.capturedAtMillis ?: 0L
             val datePattern = stringResource(R.string.report_result_date_pattern)
             val dateText = remember(capturedAt, datePattern) {
-                if (capturedAt > 0L) {
-                    java.text.SimpleDateFormat(datePattern, java.util.Locale.getDefault())
-                        .format(java.util.Date(capturedAt))
-                } else {
-                    ""
-                }
+                if (capturedAt > 0L) java.text.SimpleDateFormat(datePattern, java.util.Locale.getDefault())
+                    .format(java.util.Date(capturedAt)) else ""
             }
-            Text(dateText, color = Color(0xFF7D8589), fontSize = 12.sp, minLines = 1)
-            Spacer(Modifier.height(5.dp))
-            Text(stringResource(R.string.report_result_title), color = Color.Black, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(dateText, color = Color(0xFF7D8589), fontSize = 14.sp, lineHeight = 22.sp, minLines = 1)
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.report_result_title), color = Color.Black,
+                fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             ReportTabs(detailsSelected) { detailsSelected = it }
-            Spacer(Modifier.height(20.dp))
-            if (detailsSelected) ReportDetails(profileName) else ReportSummary(captureResult)
+            Spacer(Modifier.height(24.dp))
+            if (detailsSelected) {
+                ReportDetails(profileName, bottomOverlay = bottomPadding + 56.dp, modifier = Modifier.weight(1f))
+            } else {
+                ReportSummary(captureResult, bottomOverlay = bottomPadding + 56.dp, onSaveAndAct = onSaveAndAct, onFindDoctor = onFindDoctor, modifier = Modifier.weight(1f))
+            }
         }
-        Column(Modifier.align(Alignment.BottomCenter)) {
-            if (!detailsSelected) ReportActionButtons(onSaveAndAct, onFindDoctor)
-            ReportBottomActions(
-                modifier = Modifier,
-                onBack = onBack,
-                onRestart = onRestart,
-            )
+        Column(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPadding),
+            verticalArrangement = Arrangement.spacedBy(32.dp),
+        ) {
+            ReportBottomActions(Modifier, onBack, onRestart)
         }
     }
 }
 
 @Composable
-private fun ReportHeader(onBack: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(74.dp)) {
+private fun ReportHeader(onBack: () -> Unit, onOpenResultImage: () -> Unit) {
+    Box(Modifier.fillMaxWidth().height(56.dp)) {
         CircleAction(Modifier.align(Alignment.CenterStart), onBack) {
-            Icon(Icons.Rounded.ChevronLeft, stringResource(R.string.report_result_back), modifier = Modifier.size(26.dp))
+            FigmaBackIcon()
         }
-        Text(stringResource(R.string.report_result_title_bar), Modifier.align(Alignment.Center), fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        CircleAction(Modifier.align(Alignment.CenterEnd), {}) {
-            Icon(Icons.Rounded.IosShare, stringResource(R.string.report_result_export), modifier = Modifier.size(20.dp))
+        Text(
+            stringResource(R.string.report_result_title_bar),
+            Modifier.align(Alignment.Center),
+            fontSize = 18.sp,
+            lineHeight = 24.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        CircleAction(Modifier.align(Alignment.CenterEnd), onOpenResultImage) {
+            Icon(Icons.Rounded.IosShare, stringResource(R.string.report_result_export), modifier = Modifier.size(24.dp), tint = FigmaIconInk)
         }
     }
 }
@@ -131,7 +152,7 @@ private fun ReportHeader(onBack: () -> Unit) {
 @Composable
 private fun ReportTabs(details: Boolean, onSelect: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(44.dp).clip(CircleShape).background(Color.White.copy(.52f)).padding(3.dp),
+        Modifier.fillMaxWidth().height(52.dp).clip(CircleShape).background(Color.White.copy(.52f)).padding(3.dp),
     ) {
         listOf(false to stringResource(R.string.report_result_tab_summary), true to stringResource(R.string.report_result_tab_details)).forEach { (value, title) ->
             Box(
@@ -140,53 +161,73 @@ private fun ReportTabs(details: Boolean, onSelect: (Boolean) -> Unit) {
                     .clickable { onSelect(value) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(title, color = if (details == value) Color.Black else Color(0xFFB4BEC4), fontWeight = FontWeight.Bold)
+                Text(
+                    title,
+                    color = if (details == value) Color.Black else Color(0xFFB4BEC4),
+                    fontSize = 16.sp,
+                    lineHeight = 24.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
     }
 }
 
+private val ResultCardMaxHeight = 200.dp
+private val ResultCardMinHeight = 184.dp
+
+/** Only the summary content scrolls; the original header and floating actions remain fixed. */
 @Composable
-private fun ReportSummary(captureResult: CaptureResult?) {
-    Column(
-        Modifier.fillMaxWidth().padding(bottom = 110.dp).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        ResultCard(stringResource(R.string.report_result_substance_marijuana), "", "0.3", "ng/mL", true)
-        ResultCard(stringResource(R.string.report_result_substance_fentanyl), "", "21.5", "ng/mL", false)
-        // [임시 숨김] 값 확인용 섹션(촬영 이미지·분석 원본값). 테스트 때 다시 보려면 아래 두 줄의 주석을 푼다.
-        // Spacer(Modifier.height(6.dp))
-        // CaptureDebugSection(captureResult)
+private fun ReportSummary(captureResult: CaptureResult?, bottomOverlay: Dp, onSaveAndAct: () -> Unit, onFindDoctor: (String) -> Unit, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // Reserve space for the collapsed kit header without shrinking the plots below their readable size.
+        val cardHeight = ((maxHeight - bottomOverlay - 92.dp - 32.dp - 16.dp) / 2)
+            .coerceIn(ResultCardMinHeight, ResultCardMaxHeight)
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = bottomOverlay + 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            AnalyteResults { rows ->
+                rows.forEach { row ->
+                    ResultCard(row.name, "", row.value, row.unit, row.negative, cardHeight)
+                }
+            }
+            KitAnalysisPanel(captureResult)
+            ReportActionButtons(onSaveAndAct, onFindDoctor, canSave = captureResult != null)
+        }
     }
 }
 
-/** "결과 저장 및 조치"·"의사 찾기" 버튼. 스크롤과 무관하게 하단의 취소·재검사 버튼 바로 위에 고정한다. */
+/** Control Center follows Kit analysis; only Cancel and Restart float. */
 @Composable
-private fun ReportActionButtons(onSaveAndAct: () -> Unit, onFindDoctor: (query: String) -> Unit) {
+private fun ReportActionButtons(onSaveAndAct: () -> Unit, onFindDoctor: (query: String) -> Unit, canSave: Boolean) {
     val findDoctorQuery = stringResource(R.string.report_result_find_doctor_query)
 
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(40.dp).clip(CircleShape)
+            // iOS 와 같은 값: 높이 48, 완전 둥글게, 가로 그라데이션 #E64E4E → #FF747A,
+            // 아이콘 location_on 24 + 간격 7 + 글자 Bold 20(줄 높이 28, 흰색).
+            modifier = Modifier.fillMaxWidth().height(48.dp).clip(CircleShape)
                 .background(Brush.horizontalGradient(listOf(Color(0xFFE64E4E), Color(0xFFFF747A))))
-                .clickable(onClick = onSaveAndAct),
+                .clickable(enabled = canSave, onClick = onSaveAndAct),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Rounded.VerifiedUser,
+                imageVector = Icons.Filled.LocationOn,
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(24.dp),
             )
             Spacer(Modifier.width(7.dp))
             Text(
                 stringResource(R.string.report_result_save_and_act_button),
                 color = Color.White,
-                fontSize = 17.sp,
+                fontSize = 20.sp,
+                lineHeight = 28.sp,
                 fontWeight = FontWeight.Bold,
             )
         }
@@ -283,73 +324,79 @@ private fun DebugValue(label: String, value: String) {
 }
 
 @Composable
-private fun ResultCard(initial: String, name: String, value: String, unit: String, negative: Boolean) {
-    val fontScale = LocalDensity.current.fontScale
-    val initialSize = (30f / fontScale).sp
-    val nameSize = (18f / fontScale).sp
-    val valueSize = (36f / fontScale).sp
-    val unitSize = (9f / fontScale).sp
-    val captionSize = (8f / fontScale).sp
-    val badgeSize = (15f / fontScale).sp
-
+private fun ResultCard(initial: String, name: String, value: String, unit: String, negative: Boolean, height: Dp = ResultCardMaxHeight) {
+    // iOS ResultCard 와 같은 값: 모서리 20, 흰색 66%, 흰 테두리 88%. 점 그래프 158 은 오른쪽 24·위 16.
+    // 이름은 첫 글자 SemiBold 40, 나머지 Medium 23(한 줄). 글자 영역 폭 156, 여백 위 18·왼쪽 18·아래 15.
+    val fullName = initial + name
+    val first = fullName.take(1)
+    val rest = fullName.drop(1)
     Box(
         Modifier
             .fillMaxWidth()
-            .height(190.dp)
+            .height(height)
             .clip(RoundedCornerShape(20.dp))
             .background(Color.White.copy(alpha = .66f))
-            .border(
-                width = 1.dp,
-                color = Color.White.copy(alpha = .88f),
-                shape = RoundedCornerShape(20.dp),
-            ),
+            .border(1.dp, Color.White.copy(alpha = .88f), RoundedCornerShape(20.dp)),
     ) {
-        Row(
-            Modifier.fillMaxSize().padding(start = 18.dp, end = 10.dp, top = 18.dp, bottom = 15.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        ResultDotPlot(
+            negative,
+            value.toDoubleOrNull() ?: 0.0,
+            cutoffValueFor(negative),
+            Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = 24.dp),
+        )
+
+        Column(
+            Modifier
+                .padding(start = 18.dp, top = 18.dp, bottom = 15.dp)
+                .width(156.dp)
+                .fillMaxHeight(),
         ) {
-            Column(Modifier.width(140.dp).fillMaxSize()) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        initial,
-                        modifier = Modifier.alignByBaseline(),
-                        fontSize = initialSize,
-                        lineHeight = (38f / fontScale).sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        name,
-                        modifier = Modifier.alignByBaseline(),
-                        fontSize = nameSize,
-                        lineHeight = (20f / fontScale).sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        value,
-                        modifier = Modifier.alignByBaseline(),
-                        fontSize = valueSize,
-                        lineHeight = (38f / fontScale).sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Spacer(Modifier.width(3.dp))
-                    Text(
-                        unit,
-                        modifier = Modifier.alignByBaseline(),
-                        color = Color(0xFF737B80),
-                        fontSize = unitSize,
-                    )
-                }
+            Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    stringResource(R.string.report_result_cutoff_value, cutoffValueFor(negative).toInt()),
-                    color = Color(0xFF9CA4A8),
-                    fontSize = captionSize,
+                    first,
+                    modifier = Modifier.alignByBaseline(),
+                    color = ResultOnSurface,
+                    fontSize = 40.sp,
+                    lineHeight = 40.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+                Text(
+                    rest,
+                    modifier = Modifier.alignByBaseline(),
+                    color = ResultOnSurface,
+                    fontSize = 23.sp,
+                    lineHeight = 23.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
             Spacer(Modifier.weight(1f))
-            ResultDotPlot(negative, value.toDoubleOrNull() ?: 0.0, cutoffValueFor(negative))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    value,
+                    modifier = Modifier.alignByBaseline(),
+                    color = ResultOnSurface,
+                    fontSize = 40.sp,
+                    lineHeight = 40.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.width(3.dp))
+                Text(
+                    unit,
+                    modifier = Modifier.alignByBaseline(),
+                    color = Color(0xFF737B80),
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                )
+            }
+            Text(
+                stringResource(R.string.report_result_cutoff_value, cutoffValueFor(negative).toInt()),
+                color = Color(0xFF9CA4A8),
+                fontSize = 10.sp,
+                lineHeight = 12.sp,
+            )
         }
 
         Box(
@@ -364,12 +411,15 @@ private fun ResultCard(initial: String, name: String, value: String, unit: Strin
             Text(
                 text = if (negative) "N" else "P",
                 color = if (negative) Color(0xFF2ECF64) else Color(0xFFFF4E59),
-                fontSize = badgeSize,
+                fontSize = 18.sp,
+                lineHeight = 20.sp,
                 fontWeight = FontWeight.Bold,
             )
         }
     }
 }
+
+private val ResultOnSurface = Color(0xFF16181A)
 
 /** 점이 퍼지는 시간(ms). 화면 진입 후 첫 번째만 느리게, 이후는 기존 속도. */
 private const val FIRST_REVEAL_MILLIS = 6000
@@ -398,12 +448,14 @@ private fun axisFraction(value: Double): Double = when {
 private fun redStartProgress(value: Double, cutoff: Double): Float =
     (axisFraction(cutoff) / axisFraction(value)).toFloat()
 
+/**
+ * 결과 카드 점 그래프(iOS ResultDotPlot 과 같은 값). 158x158, 원 4개(바깥 반지름 = 158 x 0.44).
+ * 초록 점 무늬가 가운데에서 퍼지고, 양성은 표시 진행값이 cut-off 에 이르면 빨간색으로 바뀐다.
+ */
 @Composable
-private fun ResultDotPlot(negative: Boolean, value: Double, cutoff: Double) {
+private fun ResultDotPlot(negative: Boolean, value: Double, cutoff: Double, modifier: Modifier = Modifier) {
     val reveal = remember(negative) { Animatable(0f) }
-    // 반복 버전: 한 번 다 퍼진 뒤 잠깐 멈췄다가 처음부터 다시 퍼지는 걸 계속 반복한다.
-    // 이 화면에 들어와서 첫 번째 퍼짐만 천천히(FIRST_REVEAL_MILLIS), 두 번째부터는 기존 속도(REVEAL_MILLIS)로 퍼진다.
-    // 기존(한 번만 퍼지고 끝) 버전은 바로 아래에 주석으로 남겨뒀다 — 비교해보고 선택할 것.
+    // 첫 번째 퍼짐만 천천히(FIRST_REVEAL_MILLIS), 이후는 기존 속도(REVEAL_MILLIS)로 반복하고 사이에 0.5초 멈춘다.
     LaunchedEffect(negative) {
         var first = true
         while (true) {
@@ -414,26 +466,22 @@ private fun ResultDotPlot(negative: Boolean, value: Double, cutoff: Double) {
             delay(500)
         }
     }
-    // 기존 코드(한 번만 퍼지고 그 상태로 멈춤):
-    // LaunchedEffect(negative) {
-    //     reveal.snapTo(0f)
-    //     reveal.animateTo(1f, animationSpec = tween(2800, easing = LinearEasing))
-    // }
 
-    Canvas(Modifier.size(158.dp)) {
+    Canvas(modifier.size(158.dp)) {
         val center = Offset(size.width / 2, size.height / 2)
         val maxRadius = size.minDimension * .44f
-        repeat(4) { i ->
+        for (i in 1..4) {
             drawCircle(
-                Color(0xFF9AA5AA).copy(.28f),
-                maxRadius * (i + 1) / 4f,
+                Color(0xFF9AA5AA).copy(alpha = .28f),
+                maxRadius * i / 4f,
                 center,
                 style = androidx.compose.ui.graphics.drawscope.Stroke(1f),
             )
         }
 
+        // 숫자 7, #5A6469(알파 90/255). 글자 아래쪽이 각 원 위쪽 끝에서 8 아래에 온다.
         val labelPaint = Paint().apply {
-            color = android.graphics.Color.argb(90, 90, 100, 105)
+            color = android.graphics.Color.argb(90, 0x5A, 0x64, 0x69)
             textSize = 7.dp.toPx()
             textAlign = Paint.Align.CENTER
             isAntiAlias = true
@@ -442,100 +490,141 @@ private fun ResultDotPlot(negative: Boolean, value: Double, cutoff: Double) {
             drawContext.canvas.nativeCanvas.drawText(
                 label,
                 center.x,
-                center.y - maxRadius * (4 - index) / 4f + 8.dp.toPx(),
+                center.y - maxRadius * (4 - index) / 4f + 8.dp.toPx() - labelPaint.descent(),
                 labelPaint,
             )
         }
 
-        // Wavefront sweeps outward from the center as `reveal` goes 0 -> 1; each dot
-        // fades/grows in once the front passes its own distance, so the cluster looks
-        // like it's spreading outward rather than popping in all at once.
+        // 퍼짐 앞쪽이 가운데에서 바깥으로 지나가며 각 점이 커지고 진해진다.
         val frontHalfWidth = .16f
         val front = reveal.value * (1f + 2f * frontHalfWidth)
-
-        if (negative) {
-            for (row in -7..7) for (column in -7..7) {
-                val distance = kotlin.math.sqrt((row * row + column * column).toFloat())
-                if (distance <= 7.4f) {
-                    val normDistance = distance / 7.4f
-                    val dotReveal = ((front - normDistance) / (2f * frontHalfWidth)).coerceIn(0f, 1f)
-                    if (dotReveal <= 0f) continue
-                    val alpha = (1f - distance / 9f).coerceIn(.18f, .9f) * dotReveal
-                    val radius = 1.55.dp.toPx() * (.35f + .65f * dotReveal)
-                    drawCircle(
-                        Color(0xFF34D066).copy(alpha),
-                        radius,
-                        Offset(center.x + column * 2.15.dp.toPx(), center.y + row * 2.15.dp.toPx()),
-                    )
-                }
+        val redMix = ((reveal.value - redStartProgress(value, cutoff)) / RED_BLEND).coerceIn(0f, 1f)
+        val tint = if (negative) Color(0xFF34D066) else lerp(Color(0xFF34D066), Color(0xFFFF5D68), redMix)
+        val cells = if (negative) 7 else 18
+        val limit = if (negative) 7.4f else 18.3f
+        val pitch = (if (negative) 2.15f else 2.05f).dp.toPx()
+        val baseRadius = (if (negative) 1.55f else 1.25f).dp.toPx()
+        for (row in -cells..cells) for (column in -cells..cells) {
+            val distance = kotlin.math.sqrt((row * row + column * column).toFloat())
+            if (distance > limit) continue
+            val dotReveal = ((front - distance / limit) / (2f * frontHalfWidth)).coerceIn(0f, 1f)
+            if (dotReveal <= 0f) continue
+            val alpha = if (negative) {
+                (1f - distance / 9f).coerceIn(.18f, .9f) * dotReveal
+            } else {
+                (.42f + (1f - distance / 18.3f) * .48f).coerceIn(0f, 1f) * dotReveal
             }
-        } else {
-            val redMix = ((reveal.value - redStartProgress(value, cutoff)) / RED_BLEND).coerceIn(0f, 1f)
-            for (row in -18..18) for (column in -18..18) {
-                val distance = kotlin.math.sqrt((row * row + column * column).toFloat())
-                if (distance <= 18.3f) {
-                    val normDistance = distance / 18.3f
-                    val dotReveal = ((front - normDistance) / (2f * frontHalfWidth)).coerceIn(0f, 1f)
-                    if (dotReveal <= 0f) continue
-                    val alpha = (.42f + (1f - distance / 18.3f) * .48f).coerceIn(0f, 1f) * dotReveal
-                    val radius = 1.25.dp.toPx() * (.35f + .65f * dotReveal)
-                    // 점은 초록으로 퍼지다가, 수치가 cut-off 에 이르는 지점(redStartProgress)을 넘으면
-                    // 이미 퍼진 초록 점들까지 모두 빨강으로 바뀐다(RED_BLEND 만큼 서서히 섞임).
-                    drawCircle(
-                        lerp(Color(0xFF34D066), Color(0xFFFF5D68), redMix).copy(alpha),
-                        radius,
-                        Offset(center.x + column * 2.05.dp.toPx(), center.y + row * 2.05.dp.toPx()),
-                    )
-                }
-            }
+            drawCircle(
+                tint.copy(alpha = alpha),
+                baseRadius * (.35f + .65f * dotReveal),
+                Offset(center.x + column * pitch, center.y + row * pitch),
+            )
         }
     }
 }
 
 @Composable
-private fun ReportDetails(profileName: String) {
-    Column(
-        Modifier.fillMaxWidth().padding(bottom = 92.dp).verticalScroll(rememberScrollState())
-            .clip(RoundedCornerShape(20.dp)).background(Color.White.copy(.63f)).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        DetailSection(stringResource(R.string.report_result_detail_section_diagnostic_product))
-        DetailRow(stringResource(R.string.report_result_detail_label_model), "COSMAS001  ›")
-        DetailRow(stringResource(R.string.report_result_detail_label_kit), "COSMAS001 KIT  ›")
-        DetailRow(stringResource(R.string.report_result_detail_label_location), "서울 관악구 봉천로")
-        Spacer(Modifier.height(8.dp)); DetailSection(stringResource(R.string.report_result_detail_section_profile))
-        DetailRow(stringResource(R.string.report_result_detail_label_name), profileName.ifBlank { stringResource(R.string.report_result_default_profile_name) })
-        DetailRow(stringResource(R.string.report_result_detail_label_age), "31")
-        DetailRow(stringResource(R.string.report_result_detail_label_email), "cosmas@cosmas.com")
-        DetailRow(stringResource(R.string.report_result_detail_label_phone), "+82-10-1234-5678")
-        DetailRow(stringResource(R.string.report_result_detail_label_address), "서울 관악구 봉천로")
-        Spacer(Modifier.height(8.dp)); DetailSection(stringResource(R.string.report_result_detail_section_company))
-        DetailRow(stringResource(R.string.report_result_detail_label_company_name), "고스마")
-        DetailRow(stringResource(R.string.report_result_detail_label_car_type), "Truck")
-        DetailRow(stringResource(R.string.report_result_detail_label_plate_number), "123가 4567")
+private fun ReportDetails(profileName: String, bottomOverlay: Dp, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        Column(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp)).background(Color.White.copy(.63f))
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            DetailSection(stringResource(R.string.report_result_detail_section_diagnostic_product))
+            DetailRow(stringResource(R.string.report_result_detail_label_model), "COSMAS001", showChevron = true)
+            DetailRow(stringResource(R.string.report_result_detail_label_kit), "COSMAS001 KIT", showChevron = true)
+            DetailRow(stringResource(R.string.report_result_detail_label_location), stringResource(R.string.report_result_detail_value_location), address = true, labelMinWidth = 64.dp)
+            DetailSection(stringResource(R.string.report_result_detail_section_profile), Modifier.padding(top = 24.dp))
+            DetailRow(stringResource(R.string.report_result_detail_label_name), profileName.ifBlank { stringResource(R.string.report_result_default_profile_name) })
+            DetailRow(stringResource(R.string.report_result_detail_label_age), "31")
+            DetailRow(stringResource(R.string.report_result_detail_label_email), "cosmas@cosmas.com")
+            DetailRow(stringResource(R.string.report_result_detail_label_phone), "+82-10-1234-5678")
+            DetailRow(stringResource(R.string.report_result_detail_label_address), stringResource(R.string.report_result_detail_value_address), address = true)
+            DetailSection(stringResource(R.string.report_result_detail_section_company), Modifier.padding(top = 24.dp))
+            DetailRow(stringResource(R.string.report_result_detail_label_company_name), stringResource(R.string.report_result_detail_value_company))
+            DetailRow(stringResource(R.string.report_result_detail_label_car_type), "Truck")
+            DetailRow(stringResource(R.string.report_result_detail_label_plate_number), stringResource(R.string.report_result_detail_value_plate_number))
+        }
+        Spacer(Modifier.height(bottomOverlay + 48.dp))
     }
 }
 
-@Composable private fun DetailSection(text: String) = Text(text, color = Color(0xFF4B5155), fontWeight = FontWeight.Bold)
-@Composable private fun DetailRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth()) {
-        Text(label, Modifier.weight(.38f), color = Color(0xFF7C858A))
-        Text(value, Modifier.weight(.62f), textAlign = TextAlign.End, color = Color(0xFF25282A))
+@Composable
+private fun DetailSection(text: String, modifier: Modifier = Modifier) = Text(
+    text,
+    modifier,
+    color = Color(0xFF4B5155),
+    fontSize = 16.sp,
+    lineHeight = 24.sp,
+    fontWeight = FontWeight.Bold,
+)
+
+@Composable
+private fun DetailRow(
+    label: String,
+    value: String,
+    showChevron: Boolean = false,
+    address: Boolean = false,
+    labelMinWidth: Dp = 80.dp,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Text(
+            label,
+            Modifier.widthIn(min = labelMinWidth),
+            color = Color(0xFF7C858A),
+            fontSize = 16.sp,
+            lineHeight = 28.8.sp,
+            maxLines = 1,
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            value,
+            Modifier.weight(1f),
+            color = Color(0xFF25282A),
+            fontSize = 16.sp,
+            lineHeight = 28.8.sp,
+            textAlign = TextAlign.End,
+            textDecoration = if (address) androidx.compose.ui.text.style.TextDecoration.Underline else null,
+        )
+        if (showChevron) {
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.height(28.8.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(width = 7.59.dp, height = 13.06.dp)) {
+                    val w = 1.5.dp.toPx()
+                    val path = Path().apply {
+                        moveTo(w / 2, w / 2)
+                        lineTo(size.width - w / 2, size.height / 2)
+                        lineTo(w / 2, size.height - w / 2)
+                    }
+                    drawPath(
+                        path,
+                        FigmaChevronColor,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                            w,
+                            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                            join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                        ),
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun ReportBottomActions(modifier: Modifier, onBack: () -> Unit, onRestart: () -> Unit) {
-    Row(modifier.fillMaxWidth().padding(6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.weight(.28f).height(50.dp).shadow(7.dp, CircleShape).clip(CircleShape).background(Color.White).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.report_result_cancel_button), fontWeight = FontWeight.Bold)
+    // iOS: 취소 27% · 재검사 73%, 간격 12, 좌우 16, 높이 56.
+    Row(modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.weight(.27f).height(56.dp).figmaShadow(CircleShape).clip(CircleShape).background(Color.White).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.report_result_cancel_button), color = ResultOnSurface, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
         }
-        Box(Modifier.weight(.72f).height(50.dp).clip(CircleShape).background(Color.Black).clickable(onClick = onRestart), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.report_result_restart_button), color = Color.White, fontWeight = FontWeight.Bold)
+        Box(Modifier.weight(.73f).height(56.dp).blackButtonShadow(CircleShape).clip(CircleShape).background(Color.Black).clickable(onClick = onRestart), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.report_result_restart_button), color = Color.White, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
 
-@Composable private fun CircleAction(modifier: Modifier, onClick: () -> Unit, content: @Composable () -> Unit) {
-    Box(modifier.size(38.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(Color.White.copy(.7f)).border(1.dp, Color.White, CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) { content() }
-}
+@Composable private fun CircleAction(modifier: Modifier, onClick: () -> Unit, content: @Composable () -> Unit) =
+    FigmaCircleButton(onClick, modifier, content = content)

@@ -1,0 +1,18 @@
+{
+  "model_type": "gemma4",
+  "manifest_sha256": "52c5076e6014915ba606377babe053c3ab0ebbac4eb63f8f5e30aa60d0c63fa8",
+  "validation_encoded": 40,
+  "qc_hold": 10,
+  "image_tokens_range": [
+    320,
+    320
+  ],
+  "prompt_length_range": [
+    655,
+    734
+  ],
+  "supervised_length_range": [
+    140,
+    142
+  ]
+}

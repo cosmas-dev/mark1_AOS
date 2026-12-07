@@ -7,6 +7,8 @@ import com.cosmasbio.mark1.model.CaptureResult
 import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -17,6 +19,10 @@ class GistFlutterCaptureClient(
     companion object {
         private const val TAG = "GistFlutterCapture"
     }
+
+    private val captureLock = Mutex()
+
+    suspend fun receiveCrop(): ByteArray = captureLock.withLock { deviceManager.captureImageBytes() }
 
     /**
      * 촬영 후 저장.
@@ -31,7 +37,7 @@ class GistFlutterCaptureClient(
         type: String,
         info: String,
     ): CaptureResult = withContext(Dispatchers.IO) {
-        val imageBytes = deviceManager.captureImageBytes()
+        val imageBytes = receiveCrop()
 
         val captureId = UUID.randomUUID().toString()
         val ext = if (isPng(imageBytes)) "png" else "jpg"

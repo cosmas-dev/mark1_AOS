@@ -1,6 +1,10 @@
 package com.cosmasbio.mark1.ui
 
 import android.net.Uri
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.Modifier
+import androidx.compose.material3.Text
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -20,6 +24,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.cosmasbio.mark1.BuildConfig
 import com.cosmasbio.mark1.data.local.PersonListRow
 import com.cosmasbio.mark1.data.local.ReaderPreferences
 import com.cosmasbio.mark1.model.CaptureResult
@@ -39,6 +44,8 @@ import com.cosmasbio.mark1.ui.screens.TestInfoScreen
 import com.cosmasbio.mark1.ui.screens.ConnectDeviceScreen
 import com.cosmasbio.mark1.ui.screens.DiagnoseScreen
 import com.cosmasbio.mark1.ui.screens.DiagnosisProfile
+import com.cosmasbio.mark1.ui.screens.ReadingReportRoute
+import com.cosmasbio.mark1.ui.screens.KitInputScreen
 import com.cosmasbio.mark1.ui.screens.ScanScreen
 import com.cosmasbio.mark1.ui.screens.AnalysisProgressScreen
 import com.cosmasbio.mark1.ui.screens.ReportResultScreen
@@ -59,11 +66,19 @@ fun Mark1App(
     viewModel: Mark1ViewModel = viewModel(),
 ) {
     val navController = rememberNavController()
-    // 앱은 로그인 화면(intro → login)에서 시작한다. 로그인해야 검사자(user_id)가 정해지고 서버 전송이 된다.
-    val startDestination = "intro"
+    val offlineDemo = BuildConfig.OFFLINE_DEMO
+    // [임시] SKIP_LOGIN_AND_UPLOAD 가 켜져 있으면 인트로 · 로그인 없이 홈으로 시작한다(gradle.properties 의 skipLoginAndUpload).
+    val startDestination = if (offlineDemo || BuildConfig.SKIP_LOGIN_AND_UPLOAD) "home" else "intro"
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    fun openDemoHome() {
+        navController.navigate("home") {
+            popUpTo(navController.graph.id) { inclusive = true }
+            launchSingleTop = true
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { snackbarHostState.showSnackbar(it) }
@@ -80,20 +95,33 @@ fun Mark1App(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { _ ->
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        // [임시 숨김] 오프라인 데모 빌드 상단의 안내 줄("DEMO · 기기 없는 화면 테스트 · 실제 검사 아님"). 화면 전체를 아래로 밀어
+        // 시안과 위치가 어긋나서 뺐다. 다시 쓰려면 아래 줄의 주석을 풀고, NavHost 의 padding 도 같이 되돌린다.
+        // topBar = { if (com.cosmasbio.mark1.BuildConfig.OFFLINE_DEMO) Text("DEMO · 기기 없는 화면 테스트 · 실제 검사 아님", modifier = Modifier.statusBarsPadding()) }
+    ) { demoPadding ->
         NavHost(
+            // modifier = if (com.cosmasbio.mark1.BuildConfig.OFFLINE_DEMO) Modifier.padding(demoPadding) else Modifier,
+            modifier = Modifier,
             navController = navController,
 //            startDestination = if (uiState.loading) "init" else "home",
             startDestination = startDestination,
         ) {
             composable("intro") {
+                if (offlineDemo) {
+                    LaunchedEffect(Unit) { openDemoHome() }
+                    return@composable
+                }
                 IntroScreen(
                     onLogin = { navController.navigate("login") },
                 )
             }
 
             composable("login") {
+                if (offlineDemo) {
+                    LaunchedEffect(Unit) { openDemoHome() }
+                    return@composable
+                }
                 val loginState by viewModel.loginState.collectAsState()
                 val biometric = rememberBiometricLoginController()
 
@@ -109,13 +137,13 @@ fun Mark1App(
                         scope.launch { snackbarHostState.showSnackbar(message) }
                     },
                     onSubmit = { email, password, saveBiometric ->
-                        viewModel.login(email, password) {
-                            val goHome = {
-                                navController.navigate("home") {
-                                    popUpTo("intro") { inclusive = true }
-                                    launchSingleTop = true
-                                }
+                        val goHome = {
+                            navController.navigate("home") {
+                                popUpTo("intro") { inclusive = true }
+                                launchSingleTop = true
                             }
+                        }
+                        viewModel.login(email, password) {
                             // 비밀번호가 맞는 것을 확인한 뒤에만 생체인증으로 잠가 저장한다.
                             if (saveBiometric) {
                                 biometric.save(email, password) { goHome() }
@@ -185,12 +213,16 @@ fun Mark1App(
             }
 
             composable("diagnosisReport") {
-                val examHistory by viewModel.examHistory.collectAsState()
+                val latestExamTime by remember(viewModel) { viewModel.latestExamTime() }.collectAsState(initial = null)
                 DiagnosisReportScreen(
-                    examHistory = examHistory,
+                    loadHistory = viewModel::examHistory,
+                    latestExamTime = latestExamTime,
                     onMenuClick = { navController.navigate("menu") },
                     onAddClick = { navController.navigate("diagnose") },
-                    onItemClick = { row -> navController.navigate("reportResult?captureId=${row.captureId}") },
+                    onItemClick = { row ->
+                        val id = Uri.encode(row.captureId)
+                        navController.navigate(row.readingRevision?.let { "readingReport/$id/$it" } ?: "reportResult?captureId=$id")
+                    },
                     onMoreClick = { row ->
                         scope.launch {
                             val info = viewModel.loadPersonInfo(row.personId)
@@ -211,13 +243,15 @@ fun Mark1App(
             }
 
             composable("diagnosisManagement") {
-                val examHistory by viewModel.examHistory.collectAsState()
                 DiagnosisManagementScreen(
-                    examHistory = examHistory,
+                    loadHistory = viewModel::examHistory,
                     onMenuClick = { navController.navigate("menu") },
                     onNotificationClick = { navController.navigate("notifications") },
                     onCreateClick = { navController.navigate("diagnose") },
-                    onItemClick = { row -> navController.navigate("reportResult?captureId=${row.captureId}") },
+                    onItemClick = { row ->
+                        val id = Uri.encode(row.captureId)
+                        navController.navigate(row.readingRevision?.let { "readingReport/$id/$it" } ?: "reportResult?captureId=$id")
+                    },
                     onMoreClick = { row ->
                         scope.launch {
                             val info = viewModel.loadPersonInfo(row.personId)
@@ -274,33 +308,36 @@ fun Mark1App(
                 MenuScreen(
                     onBack = { navController.popBackStack() },
                     onNotifications = { navController.navigate("notifications") },
-                    onLogout = {
+                    // [임시] 로그인을 건너뛰는 동안에는 로그아웃 행도 숨긴다.
+                    onLogout = if (BuildConfig.SKIP_LOGIN_AND_UPLOAD) null else ({
                         // 서버 세션과 저장된 토큰을 지우고 로그인 화면으로 돌아간다.
                         viewModel.logout {
                             navController.navigate("login") {
                                 popUpTo(navController.graph.id) { inclusive = true }
                             }
                         }
-                    },
+                    }),
                 )
             }
 
             composable("connectDevice") {
                 val context = LocalContext.current
+                var demoConnected by remember { mutableStateOf(false) }
 
                 LaunchedEffect(Unit) {
                     viewModel.restoreKnownDeviceConnection()
                 }
 
                 ConnectDeviceScreen(
-                    isConnected = uiState.deviceStatus.socketConnected,
+                    isConnected = if (com.cosmasbio.mark1.BuildConfig.OFFLINE_DEMO || com.cosmasbio.mark1.BuildConfig.SKIP_DEVICE_CONNECTION) demoConnected else uiState.deviceStatus.socketConnected,
 
                     onClose = {
                         navController.popBackStack()
                     },
 
                     onConnect = {
-                        viewModel.connectCosmasWifi(
+                        if (com.cosmasbio.mark1.BuildConfig.OFFLINE_DEMO || com.cosmasbio.mark1.BuildConfig.SKIP_DEVICE_CONNECTION) demoConnected = true
+                        else viewModel.connectCosmasWifi(
                             onConnected = {
                                 // 실제 리더기와 연결됐으니 Products 화면 기준으로도 등록된 것으로 저장한다.
                                 ReaderPreferences.setReaderRegistered(context, true)
@@ -363,18 +400,21 @@ fun Mark1App(
                     },
                     onDeleteClick = { profile -> profile.personId?.let(viewModel::deletePerson) },
                     onMoreClick = { profile ->
-                        viewModel.setEditTarget(
-                            personId = profile.personId,
-                            captureId = null,
-                            info = PersonInfo(
-                                name = profile.name,
-                                dateOfBirth = profile.dateOfBirth,
-                                email = profile.email,
-                                phoneNumber = profile.phoneNumber,
-                                organization = profile.organization,
-                            ),
-                        )
-                        navController.navigate("editDiagnosisDetails")
+                        scope.launch {
+                            val stored = viewModel.loadPersonInfo(profile.personId)
+                            viewModel.setEditTarget(
+                                personId = profile.personId,
+                                captureId = null,
+                                info = stored ?: PersonInfo(
+                                    name = profile.name,
+                                    dateOfBirth = profile.dateOfBirth,
+                                    email = profile.email,
+                                    phoneNumber = profile.phoneNumber,
+                                    organization = profile.organization,
+                                ),
+                            )
+                            navController.navigate("editDiagnosisDetails")
+                        }
                     },
                 )
             }
@@ -392,6 +432,7 @@ fun Mark1App(
                                     email = details.email,
                                     phoneNumber = details.phoneNumber,
                                     organization = details.company,
+                                    registrationLocation = details.registrationLocation,
                                 )
                             )
                             // 등록이 끝나면 대상자 선택 화면으로 돌아가 방금 등록한 사람이 목록에 보이게 한다.
@@ -412,6 +453,7 @@ fun Mark1App(
                             email = target.info.email,
                             phoneNumber = target.info.phoneNumber,
                             company = target.info.organization,
+                            registrationLocation = target.info.registrationLocation,
                         ),
                         onClose = {
                             viewModel.clearEditTarget()
@@ -426,6 +468,7 @@ fun Mark1App(
                                         email = details.email,
                                         phoneNumber = details.phoneNumber,
                                         organization = details.company,
+                                        registrationLocation = details.registrationLocation,
                                     ),
                                     personId = target.personId,
                                     captureId = target.captureId,
@@ -439,7 +482,17 @@ fun Mark1App(
             }
 
             composable("scan") {
-                ScanScreen(
+                if (!com.cosmasbio.mark1.BuildConfig.OFFLINE_DEMO) {
+                    KitInputScreen(
+                        validate = viewModel::checkKit,
+                        capture = viewModel::captureKitInput,
+                        lookup = viewModel::kitInput,
+                        listSaved = viewModel::savedKitInputs,
+                        onReport = { id, rev -> navController.navigate("readingReport/${Uri.encode(id)}/$rev") },
+                        onLegacy = { navController.navigate("analysisProgress") },
+                        onClose = { navController.popBackStack() },
+                    )
+                } else ScanScreen(
                     onClose = {
                         navController.navigate("home") {
                             popUpTo("home") { inclusive = false }
@@ -479,6 +532,11 @@ fun Mark1App(
                 )
             }
 
+            composable("readingReport/{id}/{revision}", arguments = listOf(navArgument("revision") { type = NavType.IntType })) { entry ->
+                ReadingReportRoute(entry.arguments?.getString("id").orEmpty(), entry.arguments!!.getInt("revision"),
+                    viewModel::reportRevision, onBack = { navController.popBackStack() })
+            }
+
             composable(
                 route = "reportResult?captureId={captureId}",
                 arguments = listOf(
@@ -493,7 +551,7 @@ fun Mark1App(
 
                 // captureId가 있으면(Diagnosis Report에서 과거 기록을 눌러 들어온 경우)
                 // 저장된 결과를 불러오고, 없으면(방금 촬영을 마친 흐름) 기존처럼 최신 결과를 그대로 쓴다.
-                var historicalResult by remember { mutableStateOf<CaptureResult?>(null) }
+                var historicalResult by remember(captureId) { mutableStateOf<CaptureResult?>(null) }
                 LaunchedEffect(captureId) {
                     if (captureId != null) {
                         historicalResult = viewModel.loadCaptureResult(captureId)
@@ -523,7 +581,13 @@ fun Mark1App(
                 ReportResultScreen(
                     profileName = profileName,
                     captureResult = captureResult,
-                    onSaveAndAct = { navController.navigate("postTestAction") },
+                    showStoredSpotReplay = captureId == null && captureResult != null,
+                    onSaveAndAct = {
+                        captureResult?.let { navController.navigate("postTestAction/${Uri.encode(it.captureId)}") }
+                    },
+                    onOpenResultImage = {
+                        captureResult?.let { navController.navigate("resultImage/${Uri.encode(it.captureId)}") }
+                    },
                     onBack = leaveResult,
                     onRestart = {
                         navController.navigate("diagnose") {
@@ -547,7 +611,8 @@ fun Mark1App(
                 )
             }
 
-            composable("postTestAction") {
+            composable("postTestAction/{captureId}") { entry ->
+                val captureId = requireNotNull(entry.arguments?.getString("captureId"))
                 PostTestActionScreen(
                     onBack = { navController.popBackStack() },
                     onCancel = { navController.popBackStack() },
@@ -557,15 +622,52 @@ fun Mark1App(
                         }
                     },
                     onSave = { _, _ ->
-                        // TODO: 조치 유형/메모를 검사 기록과 함께 저장하고 서버로 동기화한다.
-                        navController.navigate("saveComplete/${newExamRecordId()}")
+                        if (offlineDemo) viewModel.submitDemoCapture(captureId)
+                        navController.navigate("saveComplete/${Uri.encode(captureId)}") { launchSingleTop = true }
                     },
                 )
             }
 
+            composable("demoDashboardLogin/{captureId}") { entry ->
+                if (!offlineDemo) return@composable
+                val captureId = entry.arguments?.getString("captureId").orEmpty()
+                val dashboardLogin by viewModel.loginState.collectAsState()
+                LoginScreen(
+                    uiState = dashboardLogin,
+                    onBack = {
+                        viewModel.clearLoginError()
+                        navController.popBackStack()
+                    },
+                    onSubmit = { email, password, _ ->
+                        viewModel.connectDemoDashboard(email, password) {
+                            if (navController.currentBackStackEntry == entry) navController.popBackStack()
+                            viewModel.submitDemoCapture(captureId)
+                        }
+                    },
+                    onClearError = viewModel::clearLoginError,
+                    onShowMessage = { message -> scope.launch { snackbarHostState.showSnackbar(message) } },
+                )
+            }
+
             composable("saveComplete/{examId}") { entry ->
+                val examId = entry.arguments?.getString("examId").orEmpty()
+                val demoCapture = if (offlineDemo) {
+                    val captureFlow = remember(examId) { viewModel.observeDemoCapture(examId) }
+                    captureFlow.collectAsState(initial = null).value
+                } else null
+                val sendingDemoId by viewModel.demoUploadInProgress.collectAsState()
+                val dashboardConnected by viewModel.demoDashboardConnected.collectAsState()
+                val needsDashboardLogin = !dashboardConnected || demoCapture?.lastHttpStatus == 401
                 SaveCompleteScreen(
-                    examId = entry.arguments?.getString("examId").orEmpty(),
+                    examId = examId,
+                    demoSyncStatus = demoCapture?.syncStatus,
+                    demoSyncError = demoCapture?.syncError,
+                    demoUploading = sendingDemoId == examId,
+                    demoSyncActionLabel = if (needsDashboardLogin) "Connect Dashboard" else "Retry Dashboard Upload",
+                    onRetryDemoUpload = if (offlineDemo) ({
+                        if (needsDashboardLogin) navController.navigate("demoDashboardLogin/$examId")
+                        else viewModel.submitDemoCapture(examId)
+                    }) else null,
                     onBack = { navController.popBackStack() },
                     onStartNewExam = {
                         navController.navigate("diagnose") {
@@ -601,15 +703,26 @@ fun Mark1App(
                 )
             }
 
+            composable("resultImage/{captureId}") { entry ->
+                val id = requireNotNull(entry.arguments?.getString("captureId"))
+                var savedResult by remember(id) { mutableStateOf<CaptureResult?>(null) }
+                LaunchedEffect(id) { savedResult = viewModel.loadCaptureResult(id) }
+                savedResult?.let { result ->
+                    GrayScaleResultScreen(
+                        captureResult = result,
+                        onPrepareResult = viewModel::prepareResultImage,
+                        onRetry = { navController.navigate("diagnose") },
+                        onBackHome = { navController.popBackStack() },
+                    )
+                }
+            }
+
             composable("result") {
                 val result = uiState.latestCaptureResult
                 if (result != null) {
                     GrayScaleResultScreen(
-                        imagePath = result.imagePath,
-                        name = result.name,
-                        type = result.type,
-                        info = result.info,
-                        analysis = result.analysis,
+                        captureResult = result,
+                        onPrepareResult = viewModel::prepareResultImage,
                         onRetry = {
                             navController.popBackStack("insertSample", inclusive = false)
                         },
@@ -639,14 +752,3 @@ private fun PersonListRow.toProfile() = DiagnosisProfile(
     phoneNumber = person.phoneNumber,
     organization = person.organization,
 )
-
-private fun newExamRecordId(): String {
-    val today = java.time.LocalDate.now()
-    val sequence = kotlin.random.Random.nextInt(1, 10_000)
-    return "TS-%04d-%02d%02d-%04d".format(
-        today.year,
-        today.monthValue,
-        today.dayOfMonth,
-        sequence,
-    )
-}

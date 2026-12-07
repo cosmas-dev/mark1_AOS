@@ -1,0 +1,33 @@
+warning: no usable GPU found, --gpu-layers option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+0.01.845.040 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.845.145 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.874.344 W load: '</s>' is a normal token here, removing it from EOG list
+0.02.176.834 I cmn          init: llama threadpool init, n_threads = 4
+0.02.747.042 W init_audio: audio input is in experimental stage and may have reduced quality:
+    https://github.com/ggml-org/llama.cpp/discussions/13759
+0.02.754.418 I mtmd_cli_context: chat template example:
+<|turn>system
+You are a helpful assistant<turn|>
+<|turn>user
+Hello<turn|>
+<|turn>model
+Hi there<turn|>
+<|turn>user
+How are you?<turn|>
+<|turn>model
+
+0.02.754.432 I main: loading model: base-Q4_K_M.gguf
+0.02.754.475 W WARN: This is an experimental CLI for testing multimodal capability.
+0.02.754.476 W       For normal use cases, please use the standard llama-cli
+0.03.004.428 I encoding mtmd batch, n_chunks = 1 (done = 1, total = 11)
+0.05.330.358 I mtmd batch encoding done in 2326 ms
+0.06.586.122 I encoding mtmd batch, n_chunks = 1 (done = 3, total = 11)
+0.10.007.516 I mtmd batch encoding done in 3421 ms
+0.11.631.003 I encoding mtmd batch, n_chunks = 1 (done = 5, total = 11)
+0.15.042.596 I mtmd batch encoding done in 3411 ms
+0.16.675.041 I encoding mtmd batch, n_chunks = 1 (done = 7, total = 11)
+0.20.113.503 I mtmd batch encoding done in 3438 ms
+0.21.780.785 I encoding mtmd batch, n_chunks = 1 (done = 9, total = 11)
+0.25.168.228 I mtmd batch encoding done in 3388 ms

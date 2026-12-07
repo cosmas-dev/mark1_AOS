@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.cosmasbio.mark1.data.LegacyHistoryTest" tests="2" failures="0" errors="0" skipped="0" time="2.26" timestamp="2026-12-03T06:53:02" hostname="localhost">
+  <properties>
+    <property name="device" value="Mark1_Pixel9_API35(AVD) - 15" />
+    <property name="flavor" value="" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="reportShowsMissingAnalysisThenUpdatesToWeakSignal" classname="com.cosmasbio.mark1.data.LegacyHistoryTest" time="1.254" />
+  <testcase name="historyPreservesStoredFlagsAndMissingAnalyses" classname="com.cosmasbio.mark1.data.LegacyHistoryTest" time="0.538" />
+</testsuite>

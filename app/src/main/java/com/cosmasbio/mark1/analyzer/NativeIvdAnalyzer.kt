@@ -5,6 +5,17 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 class NativeIvdAnalyzer {
+    external fun nativeMeasureSpots(
+        normalized: FloatArray, width: Int, height: Int, centers: IntArray,
+        spot: Int, ringInner: Int, ringOuter: Int, bubbleContrast: Double,
+    ): DoubleArray?
+
+    external fun nativeAlignKit(
+        framePng: ByteArray, referencePng: ByteArray, whitePng: ByteArray, anchorRects: IntArray,
+        maxErrorPx: Double, minInlierRatio: Double, whiteFloor: Int,
+        normalized: FloatArray, windowToFrame: DoubleArray,
+    ): String
+
     external fun nativeAnalyzeStrip(
         imagePath: String,
         outputDir: String,

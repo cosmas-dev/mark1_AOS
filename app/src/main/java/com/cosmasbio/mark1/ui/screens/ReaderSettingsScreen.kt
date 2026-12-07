@@ -42,12 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cosmasbio.mark1.R
 
-private val ReaderSettingsTop = Color(0xFFEFF3F6)
-private val ReaderSettingsBottom = Color(0xFFD5DDE4)
+private val ReaderSettingsTop = Color(0xFFE8EEF2) // 홈 배경 bg-3
+private val ReaderSettingsBottom = Color(0xFFBBC5CC) // 홈 배경 bg-4
 private val ReaderSettingsInk = Color(0xFF16181A)
 private val ReaderSettingsSubText = Color(0xFF868D93)
-private val ReaderSettingsDivider = Color(0xFFECEEF0)
-private val ReaderSettingsChevron = Color(0xFFB4BABF)
 private val ReaderSettingsDanger = Color(0xFFE53935)
 
 @Composable
@@ -71,39 +69,38 @@ fun ReaderSettingsScreen(
         ) {
             ReaderSettingsHeader(onBack = onBack)
 
+            // Figma "7.1.3 리더기 관리 > 설정": 카드는 헤더 바로 아래, 값은 FigmaListCard 와 같다.
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp),
             ) {
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(4.dp))
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color.White),
-                ) {
-                    ReaderSettingsCaptionRow(
+                FigmaListCard {
+                    FigmaCaptionRow(
                         caption = stringResource(R.string.reader_settings_owner_reader_caption),
-                        title = readerName,
+                        value = readerName,
+                        showChevron = true,
                         onClick = onOpenReaderName,
                     )
-                    ReaderSettingsDividerLine()
-                    ReaderSettingsCaptionRow(
+                    FigmaSeparator()
+                    FigmaCaptionRow(
                         caption = stringResource(R.string.reader_settings_change_network_caption),
-                        title = "cosmas001",
+                        value = "cosmas001",
+                        showChevron = true,
                         onClick = { /* TODO: 네트워크 변경 */ },
                     )
-                    ReaderSettingsDividerLine()
-                    ReaderSettingsPlainRow(
+                    FigmaSeparator()
+                    FigmaTitleRow(
                         title = stringResource(R.string.reader_settings_reader_info_title),
                         onClick = onOpenReaderInfo,
                     )
-                    ReaderSettingsDividerLine()
-                    ReaderSettingsDangerRow(
+                    FigmaSeparator()
+                    FigmaTitleRow(
                         title = stringResource(R.string.reader_settings_delete_device_title),
+                        style = FigmaTitleRowStyle.Danger,
                         onClick = { showDeleteConfirm = true },
                     )
                 }
@@ -219,93 +216,7 @@ private fun ReaderSettingsCircleButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    Box(
-        modifier = modifier
-            .size(38.dp)
-            .shadow(5.dp, CircleShape)
-            .clip(CircleShape)
-            .background(Color.White)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
-    }
+    // Figma 원형 버튼(Ellipse 242) 40x40 반투명 원.
+    FigmaCircleButton(onClick = onClick, modifier = modifier, content = content)
 }
 
-@Composable
-private fun ReaderSettingsCaptionRow(caption: String, title: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = caption, color = ReaderSettingsSubText, fontSize = 13.sp)
-            Spacer(Modifier.height(3.dp))
-            Text(text = title, color = ReaderSettingsInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        }
-        Icon(
-            imageVector = Icons.Rounded.ChevronRight,
-            contentDescription = null,
-            tint = ReaderSettingsChevron,
-            modifier = Modifier.size(22.dp),
-        )
-    }
-}
-
-@Composable
-private fun ReaderSettingsPlainRow(title: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f),
-            color = ReaderSettingsInk,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        Icon(
-            imageVector = Icons.Rounded.ChevronRight,
-            contentDescription = null,
-            tint = ReaderSettingsChevron,
-            modifier = Modifier.size(22.dp),
-        )
-    }
-}
-
-@Composable
-private fun ReaderSettingsDangerRow(title: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            color = ReaderSettingsDanger,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-        )
-    }
-}
-
-@Composable
-private fun ReaderSettingsDividerLine() {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(ReaderSettingsDivider),
-    )
-}

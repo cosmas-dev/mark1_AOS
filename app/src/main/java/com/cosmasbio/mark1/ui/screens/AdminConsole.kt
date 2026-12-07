@@ -28,7 +28,7 @@ fun rememberOpenAdminConsole(): () -> Unit {
                 )
             } catch (e: ActivityNotFoundException) {
                 Log.w("AdminConsole", "브라우저를 열 수 없습니다.", e)
-                Toast.makeText(context, "브라우저를 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Unable to open the browser.", Toast.LENGTH_SHORT).show()
             }
         }
     }

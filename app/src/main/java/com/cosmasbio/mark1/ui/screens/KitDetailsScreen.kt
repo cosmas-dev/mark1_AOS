@@ -36,14 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cosmasbio.mark1.R
 
-private val KitDetailsTop = Color(0xFFEFF3F6)
-private val KitDetailsBottom = Color(0xFFD5DDE4)
+private val KitDetailsTop = Color(0xFFE8EEF2) // 홈 배경 bg-3
+private val KitDetailsBottom = Color(0xFFBBC5CC) // 홈 배경 bg-4
 private val KitDetailsInk = Color(0xFF16181A)
-private val KitDetailsSubText = Color(0xFF868D93)
-private val KitDetailsDivider = Color(0xFFECEEF0)
-private val KitDetailsChevron = Color(0xFFB4BABF)
-private val KitDetailsLinkBlue = Color(0xFF2563EB)
-private val KitDetailsDanger = Color(0xFFE53935)
 
 @Composable
 fun KitDetailsScreen(
@@ -68,13 +63,15 @@ fun KitDetailsScreen(
     ) {
         KitDetailsHeader(onBack = onBack)
 
+        // Figma "7.2.2.1 키트 정보": 날짜 14 Regular #464A4D, 헤더 아래 14, 카드 위 18.
         Text(
             text = testDate,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 14.dp),
-            color = KitDetailsSubText,
-            fontSize = 13.sp,
+                .padding(top = 14.dp, bottom = 18.dp),
+            color = Color(0xFF464A4D),
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
             textAlign = TextAlign.Center,
         )
 
@@ -84,34 +81,31 @@ fun KitDetailsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color.White),
-            ) {
-                KitDetailsCaptionRow(caption = stringResource(R.string.kit_details_caption_model), value = kitModel)
-                KitDetailsDividerLine()
-                KitDetailsCaptionRow(caption = stringResource(R.string.kit_details_caption_name), value = kitName)
-                KitDetailsDividerLine()
-                KitDetailsCaptionRow(
+            // 행·구분선은 카드 안쪽 여백 8 안에 있어 구분선이 카드 양쪽에서 똑같이 8 떨어진다.
+            FigmaListCard {
+                FigmaCaptionRow(caption = stringResource(R.string.kit_details_caption_model), value = kitModel)
+                FigmaSeparator()
+                FigmaCaptionRow(caption = stringResource(R.string.kit_details_caption_name), value = kitName, showChevron = true)
+                FigmaSeparator()
+                FigmaCaptionRow(
                     caption = stringResource(R.string.kit_details_caption_detected_conditions),
                     value = detectedConditions,
                 )
-                KitDetailsDividerLine()
-                KitDetailsCaptionRow(caption = stringResource(R.string.kit_details_caption_category), value = category)
-                KitDetailsDividerLine()
-                KitDetailsCaptionRow(
+                FigmaSeparator()
+                FigmaCaptionRow(caption = stringResource(R.string.kit_details_caption_category), value = category)
+                FigmaSeparator()
+                FigmaCaptionRow(
                     caption = stringResource(R.string.kit_details_caption_manufacturing_date),
                     value = manufacturingDate,
                 )
-                KitDetailsDividerLine()
-                KitDetailsPlainRow(title = stringResource(R.string.kit_details_row_kit_manual), onClick = onKitManual)
-                KitDetailsDividerLine()
-                KitDetailsLinkRow(title = stringResource(R.string.kit_details_row_buy_kit), onClick = onBuyKit)
-                KitDetailsDividerLine()
-                KitDetailsDangerRow(
+                FigmaSeparator()
+                FigmaTitleRow(title = stringResource(R.string.kit_details_row_kit_manual), onClick = onKitManual)
+                FigmaSeparator()
+                FigmaTitleRow(title = stringResource(R.string.kit_details_row_buy_kit), style = FigmaTitleRowStyle.Link, onClick = onBuyKit)
+                FigmaSeparator()
+                FigmaTitleRow(
                     title = stringResource(R.string.kit_details_row_delete_kit_history),
+                    style = FigmaTitleRowStyle.Danger,
                     onClick = onDeleteKitHistory,
                 )
             }
@@ -129,15 +123,10 @@ private fun KitDetailsHeader(onBack: () -> Unit) {
             .height(64.dp)
             .padding(horizontal = 12.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .size(38.dp)
-                .shadow(5.dp, CircleShape)
-                .clip(CircleShape)
-                .background(Color.White)
-                .clickable(onClick = onBack),
-            contentAlignment = Alignment.Center,
+        FigmaCircleButton(
+            onClick = onBack,
+            modifier = Modifier.align(Alignment.CenterStart),
+            size = 40.dp,
         ) {
             Icon(
                 imageVector = Icons.Rounded.ChevronLeft,
@@ -157,96 +146,3 @@ private fun KitDetailsHeader(onBack: () -> Unit) {
     }
 }
 
-@Composable
-private fun KitDetailsCaptionRow(caption: String, value: String) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-    ) {
-        Text(text = caption, color = KitDetailsSubText, fontSize = 13.sp)
-        Spacer(Modifier.height(3.dp))
-        Text(text = value, color = KitDetailsInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-private fun KitDetailsPlainRow(title: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f),
-            color = KitDetailsInk,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        Icon(
-            imageVector = Icons.Rounded.ChevronRight,
-            contentDescription = null,
-            tint = KitDetailsChevron,
-            modifier = Modifier.size(22.dp),
-        )
-    }
-}
-
-@Composable
-private fun KitDetailsLinkRow(title: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f),
-            color = KitDetailsLinkBlue,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        Icon(
-            imageVector = Icons.Rounded.ChevronRight,
-            contentDescription = null,
-            tint = KitDetailsLinkBlue,
-            modifier = Modifier.size(22.dp),
-        )
-    }
-}
-
-@Composable
-private fun KitDetailsDangerRow(title: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            color = KitDetailsDanger,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-        )
-    }
-}
-
-@Composable
-private fun KitDetailsDividerLine() {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(KitDetailsDivider),
-    )
-}

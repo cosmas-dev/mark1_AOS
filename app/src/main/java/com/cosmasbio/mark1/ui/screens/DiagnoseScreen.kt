@@ -1,5 +1,11 @@
 package com.cosmasbio.mark1.ui.screens
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,6 +15,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +25,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -23,11 +33,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.Icon
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,9 +78,9 @@ data class DiagnosisProfile(
     val organization: String = "",
 )
 
-private val DiagnoseTop = Color(0xFFE8F0F5)
-private val DiagnoseBottom = Color(0xFFC5D1D9)
-private val DiagnoseText = Color(0xFF202326)
+private val DiagnoseTop = Color(0xFFE8EEF2)
+private val DiagnoseBottom = Color(0xFFBBC5CC)
+private val DiagnoseText = Color(0xFF1E2022)
 private val DiagnoseMutedText = Color(0xFF555A5E)
 
 @Composable
@@ -84,6 +93,10 @@ fun DiagnoseScreen(
     onDeleteClick: (DiagnosisProfile) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Figma 시안(리더기 시연_영문, 412px 폭)의 값을 그대로 쓴다. 시안의 y 좌표는 화면 맨 위(상태 표시줄 포함)가 기준이다.
+    val statusInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     Scaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -96,37 +109,49 @@ fun DiagnoseScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding(),
         ) {
+            if (profiles.isEmpty()) {
+                // Figma "02_진단하기_진단정보 선택_Empty": 등록된 대상자가 하나도 없을 때의 빈 화면.
+                DiagnoseEmptyState(onClose = onClose, onAddClick = onAddClick, statusInset = statusInset)
+                return@Box
+            }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    start = 15.dp,
-                    end = 15.dp,
+                    start = 16.dp,
+                    end = 16.dp,
+                    // 시안: 헤더 Top 48.
+                    top = (48.dp - statusInset).coerceAtLeast(0.dp),
                     bottom = 96.dp,
                 ),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
+                // 시안: 카드 사이 간격 16.
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item {
                     DiagnoseHeader(onClose = onClose)
-                    Spacer(Modifier.height(51.dp))
+                    // Figma "05_진단하기_진단정보 선택": 안내 문구 영역 위아래 여백 24, 제목-부제 간격 4, 왼쪽 정렬.
+                    // 아래 여백 24 = 8 + 목록 간격 16.
+                    Spacer(Modifier.height(24.dp))
                     Text(
                         text = stringResource(R.string.diagnose_title),
                         modifier = Modifier.fillMaxWidth(),
                         color = DiagnoseText,
-                        fontSize = 28.sp,
-                        lineHeight = 35.sp,
+                        // 시안 Title 1: Pretendard Bold 24, 줄 높이 125%.
+                        fontSize = 24.sp,
+                        lineHeight = 30.sp,
                         fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
+                        textAlign = TextAlign.Start,
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = stringResource(R.string.diagnose_subtitle),
                         modifier = Modifier.fillMaxWidth(),
                         color = DiagnoseText,
-                        fontSize = 18.sp,
-                        lineHeight = 24.sp,
-                        textAlign = TextAlign.Center,
+                        // 시안 Body 1: Pretendard Regular 16, 줄 높이 180%.
+                        fontSize = 16.sp,
+                        lineHeight = 28.8.sp,
+                        textAlign = TextAlign.Start,
                     )
-                    Spacer(Modifier.height(23.dp))
+                    Spacer(Modifier.height(8.dp))
                 }
 
                 items(profiles, key = { it.personId ?: it.name }) { profile ->
@@ -142,9 +167,10 @@ fun DiagnoseScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 15.dp, bottom = 15.dp)
-                    .size(70.dp)
-                    .shadow(9.dp, CircleShape)
+                    // 시안: 56x56, 오른쪽 16, 아래쪽은 화면 아래에서 35(시스템 내비게이션 바가 있으면 그만큼 뺀다).
+                    .padding(end = 16.dp, bottom = (35.dp - navInset).coerceAtLeast(16.dp))
+                    .size(56.dp)
+                    .blackButtonShadow(CircleShape)
                     .clip(CircleShape)
                     .background(Color.Black)
                     .clickable(onClick = onAddClick),
@@ -154,7 +180,8 @@ fun DiagnoseScreen(
                     imageVector = Icons.Rounded.Add,
                     contentDescription = stringResource(R.string.diagnose_add_content_description),
                     tint = Color.White,
-                    modifier = Modifier.size(39.dp),
+                    // 시안: + 모양 21.33. Material Add 는 24 칸 안에서 14 만 쓰므로 36 칸으로 그린다.
+                    modifier = Modifier.size(36.dp),
                 )
             }
         }
@@ -163,26 +190,26 @@ fun DiagnoseScreen(
 
 @Composable
 private fun DiagnoseHeader(onClose: () -> Unit) {
+    // 시안: 헤더 높이 64, 제목 Pretendard Bold 18(#0D0D0D), 닫기 버튼 40x40 오른쪽 끝.
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(72.dp),
+            .height(64.dp),
     ) {
         Text(
             text = stringResource(R.string.diagnose_header_title),
             modifier = Modifier.align(Alignment.Center),
-            color = Color.Black,
-            fontSize = 20.sp,
+            color = Color(0xFF0D0D0D),
+            fontSize = 18.sp,
+            lineHeight = 22.5.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
 
-        GlassCircleIconButton(
-            modifier = Modifier.align(Alignment.CenterEnd),
-            onClick = onClose,
-            icon = Icons.Rounded.Close,
-            contentDescription = stringResource(R.string.diagnose_close_content_description),
-        )
+        FigmaCircleButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterEnd)) {
+            // 시안: X 모양 14 (#0D0D0D). Material Close 는 24 칸 안에서 14 를 쓴다.
+            FigmaCloseIcon()
+        }
     }
 }
 
@@ -197,47 +224,45 @@ private fun DiagnosisProfileCard(
     var confirmDelete by remember { mutableStateOf(false) }
 
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.diagnose_delete_title)) },
-            text = { Text(stringResource(R.string.diagnose_delete_message, profile.name)) },
-            confirmButton = {
-                TextButton(onClick = { confirmDelete = false; onDeleteClick() }) {
-                    Text(stringResource(R.string.diagnose_delete_confirm), color = Color(0xFFE5334B))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) {
-                    Text(stringResource(R.string.diagnose_delete_cancel))
-                }
-            },
+        IosAlertDialog(
+            title = stringResource(R.string.diagnose_delete_title),
+            message = stringResource(R.string.diagnose_delete_message, profile.name),
+            confirmText = stringResource(R.string.diagnose_delete_confirm),
+            cancelText = stringResource(R.string.diagnose_delete_cancel),
+            destructive = true,
+            onConfirm = { confirmDelete = false; onDeleteClick() },
+            onDismiss = { confirmDelete = false },
         )
     }
 
+    // 시안: 카드 안쪽 여백 16, 모서리 20, 배경 흰색 80% → 40% 그라데이션, 그림자 (0, 4, blur 8, 검정 8%).
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 10.dp,
-                shape = RoundedCornerShape(30.dp),
-                ambientColor = Color.Black.copy(alpha = .13f),
-                spotColor = Color.Black.copy(alpha = .18f),
-            )
-            .clip(RoundedCornerShape(30.dp))
-            .background(Color.White.copy(alpha = .65f))
-            .border(1.dp, Color.White.copy(alpha = .88f), RoundedCornerShape(30.dp))
+            .figmaCardBackground(20.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 25.dp, vertical = 23.dp),
+            .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(profile.date, color = DiagnoseMutedText, fontSize = 15.sp)
+                // 날짜 줄 높이 24, 이름 높이 30.
+                Row(
+                    modifier = Modifier.height(24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        profile.date,
+                        color = DiagnoseMutedText,
+                        // 시안 Caption S: Pretendard Light 12, 줄 높이 20 (Figma에서 글자 폭 65px로 확인).
+                        fontSize = 12.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.Light,
+                    )
                     if (profile.isNew) {
-                        Spacer(Modifier.size(7.dp))
+                        Spacer(Modifier.size(6.dp))
                         Box(
                             modifier = Modifier
-                                .size(15.dp)
+                                .size(12.dp)
                                 .clip(CircleShape)
                                 .background(Color(0xFFFF5B65)),
                             contentAlignment = Alignment.Center,
@@ -245,8 +270,8 @@ private fun DiagnosisProfileCard(
                             Text(
                                 "N",
                                 color = Color.White,
-                                fontSize = 9.sp,
-                                lineHeight = 9.sp,
+                                fontSize = 8.sp,
+                                lineHeight = 8.sp,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
                                 style = LocalTextStyle.current.copy(
@@ -260,12 +285,12 @@ private fun DiagnosisProfileCard(
                         }
                     }
                 }
-                Spacer(Modifier.height(9.dp))
                 Text(
                     text = profile.name,
-                    color = Color(0xFF151719),
-                    fontSize = 28.sp,
-                    lineHeight = 32.sp,
+                    color = DiagnoseText,
+                    // 시안 Title 1: Pretendard Bold 24, 줄 높이 125%(30).
+                    fontSize = 24.sp,
+                    lineHeight = 30.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -273,7 +298,8 @@ private fun DiagnosisProfileCard(
             Box {
                 Box(
                     modifier = Modifier
-                        .size(50.dp)
+                        // 시안: 32x32, 카드 오른쪽 위 안쪽 여백 16.
+                        .size(32.dp)
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = .92f))
                         .clickable { menuOpen = true },
@@ -282,26 +308,35 @@ private fun DiagnosisProfileCard(
                     Icon(
                         imageVector = Icons.Rounded.MoreHoriz,
                         contentDescription = stringResource(R.string.diagnose_more_options_content_description),
-                        tint = Color.Black,
-                        modifier = Modifier.size(27.dp),
+                        tint = Color(0xFF0D0D0D),
+                        // 시안: ... 모양 16x4. Material MoreHoriz 는 24 칸 안에서 가로 16 을 쓴다.
+                        modifier = Modifier.size(24.dp),
                     )
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.diagnose_menu_edit)) },
+                IosDropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                    anchorWidth = 32.dp,
+                ) {
+                    IosMenuItem(
+                        text = stringResource(R.string.diagnose_menu_edit),
+                        icon = Icons.Outlined.Edit,
                         onClick = { menuOpen = false; onEditClick() },
                     )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.diagnose_menu_delete), color = Color(0xFFE5334B)) },
+                    IosMenuItem(
+                        text = stringResource(R.string.diagnose_menu_delete),
+                        icon = Icons.Outlined.Delete,
+                        destructive = true,
+                        showDivider = true,
                         onClick = { menuOpen = false; confirmDelete = true },
                     )
                 }
             }
         }
 
-        Spacer(Modifier.height(13.dp))
+        // 시안: 이름 아래 4, 항목 줄 높이 25(Body 2: Pretendard Regular 14, 줄 높이 180%).
+        Spacer(Modifier.height(4.dp))
         ProfileDetailRow(stringResource(R.string.diagnose_type_label), profile.diagnosisType)
-        Spacer(Modifier.height(8.dp))
         ProfileDetailRow(stringResource(R.string.diagnose_items_label), profile.diagnosisItems)
     }
 }
@@ -309,15 +344,116 @@ private fun DiagnosisProfileCard(
 @Composable
 private fun ProfileDetailRow(label: String, value: String) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = DiagnoseText, fontSize = 17.sp)
+        Text(label, color = DiagnoseText, fontSize = 14.sp, lineHeight = 25.2.sp)
         Spacer(Modifier.weight(1f))
         Text(
             text = value,
             color = DiagnoseMutedText,
-            fontSize = 17.sp,
+            fontSize = 14.sp,
+            lineHeight = 25.2.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.End,
         )
+    }
+}
+
+
+/**
+ * Figma "02_진단하기_진단정보 선택_Empty"(412x917).
+ * 헤더는 목록 화면과 같고(Top 48, 높이 64), 안내 묶음은 화면 위에서 312, 좌우 16, 항목 사이 20.
+ * 묶음: 흰 원 84x84(안에 클립보드+ 아이콘) → 제목 → 부제 → 버튼(380x56, 검정, 완전 둥근 모서리). 제목·부제·버튼 사이 12.
+ */
+@Composable
+private fun DiagnoseEmptyState(onClose: () -> Unit, onAddClick: () -> Unit, statusInset: androidx.compose.ui.unit.Dp) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = 16.dp, end = 16.dp, top = (48.dp - statusInset).coerceAtLeast(0.dp)),
+    ) {
+        DiagnoseHeader(onClose = onClose)
+        // 헤더 아래(48 + 64 = 112)에서 묶음 위(312)까지 200.
+        Spacer(Modifier.height(200.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                modifier = Modifier.size(84.dp).clip(CircleShape).background(Color.White),
+                contentAlignment = Alignment.Center,
+            ) { ClipboardPlusIcon() }
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = stringResource(R.string.diagnose_empty_title),
+                modifier = Modifier.fillMaxWidth(),
+                color = DiagnoseText,
+                // 시안 Title 1: Pretendard Bold 24, 줄 높이 125%.
+                fontSize = 24.sp,
+                lineHeight = 30.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.diagnose_empty_subtitle),
+                modifier = Modifier.fillMaxWidth(),
+                color = Color(0xFF57616A),
+                // 시안 Body 1: Pretendard Regular 16, 줄 높이 180%.
+                fontSize = 16.sp,
+                lineHeight = 28.8.sp,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(12.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black)
+                    .clickable(onClick = onAddClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.diagnose_empty_add_button),
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 시안의 클립보드+ 아이콘: 가로 32, 세로 약 38, 선 #657C8F. */
+@Composable
+private fun ClipboardPlusIcon() {
+    androidx.compose.foundation.Canvas(Modifier.size(width = 32.dp, height = 38.dp)) {
+        val ink = Color(0xFF657C8F)
+        val w = 2.7.dp.toPx()
+        val half = w / 2f
+        val stroke = Stroke(width = w, cap = StrokeCap.Round)
+        // 몸통
+        drawRoundRect(
+            color = ink,
+            topLeft = Offset(half, 5.dp.toPx()),
+            size = Size(size.width - w, size.height - 5.dp.toPx() - half),
+            cornerRadius = CornerRadius(6.dp.toPx()),
+            style = stroke,
+        )
+        // 위쪽 클립(몸통 윗선을 가리도록 흰색으로 채운 뒤 테두리)
+        val tabLeft = 9.dp.toPx()
+        val tabSize = Size(14.dp.toPx(), 7.5.dp.toPx())
+        drawRoundRect(Color.White, Offset(tabLeft, half), tabSize, CornerRadius(3.75.dp.toPx()))
+        drawRoundRect(ink, Offset(tabLeft, half), tabSize, CornerRadius(3.75.dp.toPx()), style = stroke)
+        // + 모양
+        val cx = size.width / 2f
+        val cy = 23.dp.toPx()
+        val arm = 6.dp.toPx()
+        drawLine(ink, Offset(cx - arm, cy), Offset(cx + arm, cy), strokeWidth = w, cap = StrokeCap.Round)
+        drawLine(ink, Offset(cx, cy - arm), Offset(cx, cy + arm), strokeWidth = w, cap = StrokeCap.Round)
     }
 }

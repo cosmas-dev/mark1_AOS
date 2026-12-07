@@ -1,0 +1,43 @@
+{
+  "snapshot": "/Users/siwoo/AndroidStudioProjects/mark1_native/build/reading11/models/gemma-4-E2B-it/4adf15748de9e1a0097b6274cee9c15836c41c37",
+  "model_type": "gemma4",
+  "input_sha256": "52c5076e6014915ba606377babe053c3ab0ebbac4eb63f8f5e30aa60d0c63fa8",
+  "split": "validation",
+  "epochs": 1,
+  "device": "cpu",
+  "torch": "2.9.0",
+  "gemma_cpu_fp32": true,
+  "train_images": 8,
+  "training_ids": [
+    "D0176",
+    "D0240",
+    "D0367",
+    "D0366",
+    "D0231",
+    "D0114",
+    "D0060",
+    "D0029"
+  ],
+  "evaluation_ids": [
+    "D0181",
+    "D0080",
+    "D0185",
+    "D0285",
+    "D0468"
+  ],
+  "base": {
+    "generated": 4,
+    "held": 1,
+    "exact_matches": 0
+  },
+  "trainable_parameters": 1339392,
+  "total_parameters": 5105636896,
+  "adapted_projections": 50,
+  "training_seconds": 82.72110941601568,
+  "adapter_sha256": "f7466e8f417a16903f59bf2957a8f0356d36a98e8674671f88c5dd4112e40424",
+  "adapted": {
+    "generated": 4,
+    "held": 1,
+    "exact_matches": 0
+  }
+}

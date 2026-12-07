@@ -47,12 +47,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cosmasbio.mark1.R
 
-private val ProductsTop = Color(0xFFEFF3F6)
-private val ProductsBottom = Color(0xFFD5DDE4)
+private val ProductsTop = Color(0xFFE8EEF2) // 홈 배경 bg-3
+private val ProductsBottom = Color(0xFFBBC5CC) // 홈 배경 bg-4
 private val ProductsInk = Color(0xFF16181A)
 private val ProductsSubText = Color(0xFF868D93)
-private val ProductsDivider = Color(0xFFECEEF0)
-private val ProductsChevron = Color(0xFFB4BABF)
 private val ProductsTabTrack = Color(0xFFE3E7EB)
 private val ProductsLinkBlue = Color(0xFF2563EB)
 
@@ -75,15 +73,17 @@ fun ProductsScreen(
     var selectedTab by rememberSaveable { mutableStateOf(ProductsTab.Reader) }
 
     // 홈 화면과 동일한 비율로 하단 내비게이션 크기를 맞추기 위한 값 (디자인 기준 360dp).
-    val scale = LocalConfiguration.current.screenWidthDp.dp / 360.dp
+    val scale = com.cosmasbio.mark1.ui.theme.DESIGN_WIDTH_DP / 360f
 
-    Column(
+    // 하단 내비게이션은 카드 목록 위에 떠 있다(Figma 댓글 "짤리네여": 카드가 내비 위에서 딱 잘리지 않고 뒤로 이어진다).
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(ProductsTop, ProductsBottom)))
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
+      Column(Modifier.fillMaxSize()) {
         ProductsHeader(onMenuClick = onMenuClick, onNotificationClick = onNotificationClick)
 
         Spacer(Modifier.height(10.dp))
@@ -109,40 +109,31 @@ fun ProductsScreen(
                     } else {
                         RegisterReaderCard(onAddNew = onAddNewReader)
                     }
-                    Spacer(Modifier.height(18.dp))
+                    // Figma: 카드 사이 간격 16.
+                    Spacer(Modifier.height(16.dp))
                     ReaderLinksCard()
                 }
                 ProductsTab.Kits -> {
                     KitCard(onClick = onOpenKitDetails)
-                    Spacer(Modifier.height(24.dp))
-                    Text(
-                        text = stringResource(R.string.products_kit_usage_history_title),
-                        modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
-                        color = ProductsInk,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    // Figma: 카드 사이 간격 16, 목록 제목과 카드 사이 8.
+                    Spacer(Modifier.height(16.dp))
+                    FigmaSectionTitle(stringResource(R.string.products_kit_usage_history_title))
                     KitUsageHistoryCard()
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
+            // 끝까지 스크롤하면 마지막 카드가 내비 위 14 에서 끝난다(14 + 내비 72 + 아래 10).
+            Spacer(Modifier.height(14.dp + 72.dp + 10.dp))
         }
+      }
 
-        Spacer(Modifier.height(14.dp))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            BottomNavigation(
-                onHomeClick = onBackToHome,
-                onChecklistClick = onOpenDiagnosisManagement,
-                onDocumentClick = onOpenDiagnosisReport,
-                onSettingsClick = {},
-                selected = BottomNavKey.Settings,
-                scale = scale,
-                // 홈 화면과 동일하게 좌우 여백 20dp씩(화면 폭 360dp 기준 320dp)으로 맞춘다.
-                modifier = Modifier.width(320.dp * scale),
-            )
-        }
-        Spacer(Modifier.height(10.dp))
+        FloatingBottomNavigation(
+            selected = BottomNavKey.Settings,
+            onHomeClick = onBackToHome,
+            onChecklistClick = onOpenDiagnosisManagement,
+            onDocumentClick = onOpenDiagnosisReport,
+            onSettingsClick = {},
+        )
     }
 }
 
@@ -178,7 +169,7 @@ private fun ProductsCircleButton(
     Box(
         modifier = modifier
             .size(size)
-            .shadow(5.dp, CircleShape)
+            .figmaShadow(CircleShape)
             .clip(CircleShape)
             .background(Color.White)
             .clickable(onClick = onClick),
@@ -247,8 +238,7 @@ private fun ReaderCard(name: String, onOpenReaderSettings: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color.White)
+            .figmaCardBackground()
             .padding(20.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
@@ -310,8 +300,7 @@ private fun RegisterReaderCard(onAddNew: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color.White)
+            .figmaCardBackground()
             .padding(20.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
@@ -362,110 +351,139 @@ private fun RegisterReaderCard(onAddNew: () -> Unit) {
     }
 }
 
+/** Figma: 행·구분선이 카드 안쪽 여백 8 안에 있어 구분선이 카드 양쪽에서 똑같이 8 떨어진다. */
 @Composable
 private fun ReaderLinksCard() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color.White),
-    ) {
-        ProductsLinkRow(stringResource(R.string.products_link_guides)) { /* TODO: 가이드 */ }
-        ProductsRowDivider()
-        ProductsLinkRow(stringResource(R.string.products_link_usage_history)) { /* TODO: 사용 기록 */ }
-        ProductsRowDivider()
-        ProductsLinkRow(stringResource(R.string.products_link_firmware_update)) { /* TODO: 펌웨어 업데이트 */ }
+    FigmaListCard {
+        FigmaMenuRow(stringResource(R.string.products_link_guides)) { /* TODO: 가이드 */ }
+        FigmaSeparator()
+        FigmaMenuRow(stringResource(R.string.products_link_usage_history)) { /* TODO: 사용 기록 */ }
+        FigmaSeparator()
+        FigmaMenuRow(stringResource(R.string.products_link_firmware_update)) { /* TODO: 펌웨어 업데이트 */ }
     }
 }
 
-@Composable
-private fun ProductsLinkRow(title: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f),
-            color = ProductsInk,
-            fontSize = 16.sp,
-        )
-        Icon(
-            imageVector = Icons.Rounded.ChevronRight,
-            contentDescription = null,
-            tint = ProductsChevron,
-            modifier = Modifier.size(22.dp),
-        )
-    }
-}
-
-@Composable
-private fun ProductsRowDivider() {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 18.dp)
-            .height(1.dp)
-            .background(ProductsDivider),
-    )
-}
+/*
+ * Figma "7.2.1_제품관리_키트 사용내역 > 목록" 키트 카드에서 잰 값(1px = 1dp).
+ * - 카드: 폭 380, 모서리 20, 위아래 여백 16. 높이 309 = 16 + 머리 60 + 8 + 키트 정보 209 + 16.
+ * - 머리: 좌우 16, 높이 60, 간격 10. 그림 칸 60x60(키트 그림 50x41 가운데), 오른쪽에 글자 블록(높이 44)과 번호 배지(위쪽 맞춤).
+ *   시리얼 12 Light #757B80(줄 20), Cosmas 16 Bold #17191A(줄 24), 번호 배지 높이 24·좌우 8·모서리 4·#E8EEF2, 글자 12 Bold #406EC9.
+ * - 키트 정보: 좌우 16, 윗선 1 #E8EEF2, 위 여백 8, 묶음 사이 8, 라벨과 값 사이 4.
+ *   라벨 16 Regular #757B80, 값 16 Regular #17191A(둘 다 줄 높이 180%).
+ * - 진단항목 칩: 높이 20, 좌우 8, 모서리 4, #BBC5CC, 12 Bold #17191A. 칩 줄은 위아래 4.
+ */
+private val KitDivider = Color(0xFFE8EEF2)
+private val KitChipBg = Color(0xFFBBC5CC)
 
 @Composable
 private fun KitCard(onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color.White)
+            .figmaCardBackground()
             .clickable(onClick = onClick)
-            .padding(20.dp),
+            .padding(vertical = 16.dp),
     ) {
-        Row(verticalAlignment = Alignment.Top) {
-            Image(
-                painter = painterResource(R.drawable.kits),
-                contentDescription = stringResource(R.string.products_cd_cosmas_kit),
-                modifier = Modifier.size(64.dp),
-            )
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = stringResource(R.string.products_kit_serial_label), color = ProductsSubText, fontSize = 13.sp)
-                Spacer(Modifier.height(4.dp))
-                Text(text = "Cosmas", color = ProductsInk, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            }
-            Text(text = "#43", color = ProductsLinkBlue, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        }
-
-        Spacer(Modifier.height(20.dp))
-        KitInfoField(label = stringResource(R.string.products_kit_info_test_date_label), value = "Jan 1, 2025, 4:55 PM")
-        Spacer(Modifier.height(16.dp))
-        KitInfoField(label = stringResource(R.string.products_kit_info_kit_type_label), value = "5-in-1 Infectious Disease Kit")
-        Spacer(Modifier.height(16.dp))
-
-        Text(text = stringResource(R.string.products_test_items_label), color = ProductsSubText, fontSize = 13.sp)
-        Spacer(Modifier.height(8.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .height(60.dp)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            listOf("코로나19", "인플루엔자A", "인플루엔자B", "RSV").forEach { item ->
-                KitItemChip(item)
+            // 그림 칸 60x60. 그림 파일은 240 칸 중 200 이 키트라서 60 칸에 그리면 키트가 50 폭이 된다(시안 50x41).
+            Image(
+                painter = painterResource(R.drawable.kits),
+                contentDescription = stringResource(R.string.products_cd_cosmas_kit),
+                modifier = Modifier.size(60.dp),
+            )
+            Row(
+                modifier = Modifier.weight(1f).height(44.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.products_kit_serial_label),
+                        color = FigmaRowSubText,
+                        fontSize = 12.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.Light,
+                    )
+                    Text(
+                        text = "Cosmas",
+                        color = FigmaRowText,
+                        fontSize = 16.sp,
+                        lineHeight = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .height(24.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(KitDivider)
+                        .padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "#43",
+                        color = FigmaLinkColor,
+                        fontSize = 12.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+        ) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(KitDivider))
+            Spacer(Modifier.height(8.dp))
+            KitInfoField(label = stringResource(R.string.products_kit_info_test_date_label), value = "Jan 1, 2025, 4:55 PM")
+            Spacer(Modifier.height(8.dp))
+            KitInfoField(label = stringResource(R.string.products_kit_info_kit_type_label), value = "5-in-1 Infectious Disease Kit")
+            Spacer(Modifier.height(8.dp))
+
+            KitInfoLabel(stringResource(R.string.products_test_items_label))
+            Spacer(Modifier.height(4.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(
+                    R.string.products_test_item_covid19,
+                    R.string.products_test_item_flu_a,
+                    R.string.products_test_item_flu_b,
+                    R.string.products_test_item_rsv,
+                ).forEach { itemRes ->
+                    KitItemChip(stringResource(itemRes))
+                }
             }
         }
     }
 }
 
 @Composable
+private fun KitInfoLabel(text: String) {
+    Text(text = text, color = FigmaRowSubText, fontSize = 16.sp, lineHeight = 28.8.sp)
+}
+
+@Composable
 private fun KitInfoField(label: String, value: String) {
     Column {
-        Text(text = label, color = ProductsSubText, fontSize = 13.sp)
+        KitInfoLabel(label)
         Spacer(Modifier.height(4.dp))
-        Text(text = value, color = ProductsInk, fontSize = 15.sp)
+        Text(text = value, color = FigmaRowText, fontSize = 16.sp, lineHeight = 28.8.sp)
     }
 }
 
@@ -473,49 +491,31 @@ private fun KitInfoField(label: String, value: String) {
 private fun KitItemChip(text: String) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(ProductsTabTrack)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .height(20.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .background(KitChipBg)
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(text = text, color = ProductsInk, fontSize = 12.sp)
+        Text(
+            text = text,
+            color = FigmaRowText,
+            fontSize = 12.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 
+/** Figma 두 줄 행(높이 64): 날짜 14 #757B80 / 제목 16 Bold, 행·구분선은 카드 안쪽 여백 8 안. */
 @Composable
 private fun KitUsageHistoryCard() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color.White),
-    ) {
-        KitHistoryRow(date = "Jan 23, 2025, 4:55 PM", title = "5-in-1 Infectious Disease Test")
-        ProductsRowDivider()
-        KitHistoryRow(date = "Jan 23, 2025, 4:55 PM", title = "5-Panel Drug Test")
-        ProductsRowDivider()
-        KitHistoryRow(date = "Jan 23, 2025, 4:55 PM", title = "5-in-1 Chronic Disease Test")
-    }
-}
-
-@Composable
-private fun KitHistoryRow(date: String, title: String, onClick: () -> Unit = { /* TODO: 검사 상세 */ }) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = date, color = ProductsSubText, fontSize = 13.sp)
-            Spacer(Modifier.height(3.dp))
-            Text(text = title, color = ProductsInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        }
-        Icon(
-            imageVector = Icons.Rounded.ChevronRight,
-            contentDescription = null,
-            tint = ProductsChevron,
-            modifier = Modifier.size(22.dp),
-        )
+    val onRowClick = { /* TODO: 검사 상세 */ }
+    FigmaListCard {
+        FigmaCaptionRow(caption = "Jan 23, 2025, 4:55 PM", value = "5-in-1 Infectious Disease Test", showChevron = true, onClick = onRowClick)
+        FigmaSeparator()
+        FigmaCaptionRow(caption = "Jan 23, 2025, 4:55 PM", value = "5-Panel Drug Test", showChevron = true, onClick = onRowClick)
+        FigmaSeparator()
+        FigmaCaptionRow(caption = "Jan 23, 2025, 4:55 PM", value = "5-in-1 Chronic Disease Test", showChevron = true, onClick = onRowClick)
     }
 }

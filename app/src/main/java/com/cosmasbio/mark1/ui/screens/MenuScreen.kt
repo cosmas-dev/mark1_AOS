@@ -43,12 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cosmasbio.mark1.R
 
-private val MenuTop = Color(0xFFEFF3F6)
-private val MenuBottom = Color(0xFFD5DDE4)
+private val MenuTop = Color(0xFFE8EEF2) // 홈 배경 bg-3
+private val MenuBottom = Color(0xFFBBC5CC) // 홈 배경 bg-4
 private val MenuInk = Color(0xFF16181A)
-private val MenuSectionLabel = Color(0xFF868D93)
-private val MenuDivider = Color(0xFFECEEF0)
-private val MenuChevron = Color(0xFFB4BABF)
 private val MenuLinkBlue = Color(0xFF2563EB)
 private val MenuToggleOn = Color(0xFF2F6BE8)
 
@@ -56,7 +53,7 @@ private val MenuToggleOn = Color(0xFF2F6BE8)
 fun MenuScreen(
     onBack: () -> Unit,
     onNotifications: () -> Unit,
-    onLogout: () -> Unit,
+    onLogout: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     // 아직 저장소와 연결되지 않은 화면 전용 상태.
@@ -65,7 +62,7 @@ fun MenuScreen(
     val openAdminConsole = rememberOpenAdminConsole()
 
     // 홈 화면과 같은 비율로 상단 버튼 크기·여백을 맞추기 위한 값 (디자인 기준 360dp).
-    val scale = LocalConfiguration.current.screenWidthDp.dp / 360.dp
+    val scale = com.cosmasbio.mark1.ui.theme.DESIGN_WIDTH_DP / 360f
 
     Column(
         modifier = modifier
@@ -82,34 +79,37 @@ fun MenuScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
         ) {
+            // Figma "메뉴_로그인": 묶음 사이 28, 제목과 카드 사이 8, 카드·행·구분선은 FigmaListCard 값.
             Spacer(Modifier.height(6.dp))
-            MenuSectionTitle(stringResource(R.string.menu_section_app))
-            MenuCard {
+            FigmaSectionTitle(stringResource(R.string.menu_section_app))
+            FigmaListCard {
                 MenuToggleRow(
                     title = stringResource(R.string.menu_save_diagnosis_history),
                     checked = saveHistory,
                     onCheckedChange = { saveHistory = it },
                 )
-                MenuRowDivider()
-                MenuLinkRow(stringResource(R.string.menu_notification_settings), onClick = onNotifications)
-                MenuRowDivider()
-                MenuLinkRow(stringResource(R.string.menu_change_language)) { /* TODO: 언어 선택 */ }
+                FigmaSeparator()
+                FigmaMenuRow(stringResource(R.string.menu_notification_settings), onClick = onNotifications)
+                FigmaSeparator()
+                FigmaMenuRow(stringResource(R.string.menu_change_language)) { /* TODO: 언어 선택 */ }
             }
 
-            Spacer(Modifier.height(22.dp))
-            MenuSectionTitle(stringResource(R.string.menu_section_help))
-            MenuCard {
-                MenuLinkRow(stringResource(R.string.menu_app_info)) { /* TODO: 앱 정보 */ }
-                MenuRowDivider()
-                MenuLinkRow(stringResource(R.string.menu_customer_support)) { /* TODO: 고객지원 */ }
-                MenuRowDivider()
-                MenuLinkRow(stringResource(R.string.menu_service_guide)) { /* TODO: 서비스 안내 */ }
+            Spacer(Modifier.height(28.dp))
+            FigmaSectionTitle(stringResource(R.string.menu_section_help))
+            FigmaListCard {
+                FigmaMenuRow(stringResource(R.string.menu_app_info)) { /* TODO: 앱 정보 */ }
+                FigmaSeparator()
+                FigmaMenuRow(stringResource(R.string.menu_customer_support)) { /* TODO: 고객지원 */ }
+                FigmaSeparator()
+                FigmaMenuRow(stringResource(R.string.menu_service_guide)) { /* TODO: 서비스 안내 */ }
             }
 
-            // 서버 로그아웃과 저장된 서버 토큰 삭제. 전송 대기 중인 검사 원본은 지우지 않는다.
-            Spacer(Modifier.height(22.dp))
-            MenuCard {
-                MenuLinkRow(stringResource(R.string.menu_logout), onClick = onLogout)
+            if (onLogout != null) {
+                // 서버 로그아웃과 저장된 서버 토큰 삭제. 전송 대기 중인 검사 원본은 지우지 않는다.
+                Spacer(Modifier.height(28.dp))
+                FigmaListCard {
+                    FigmaMenuRow(stringResource(R.string.menu_logout), onClick = onLogout)
+                }
             }
 
             Spacer(Modifier.height(40.dp))
@@ -178,64 +178,7 @@ private fun MenuHeader(onBack: () -> Unit, onNotifications: () -> Unit, scale: F
     }
 }
 
-@Composable
-private fun MenuSectionTitle(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier.padding(start = 4.dp, bottom = 7.dp),
-        color = MenuSectionLabel,
-        fontSize = 13.sp,
-    )
-}
-
-@Composable
-private fun MenuCard(content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color.White),
-    ) {
-        content()
-    }
-}
-
-@Composable
-private fun MenuRowDivider() {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 18.dp)
-            .height(1.dp)
-            .background(MenuDivider),
-    )
-}
-
-@Composable
-private fun MenuLinkRow(title: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f),
-            color = MenuInk,
-            fontSize = 16.sp,
-        )
-        Icon(
-            imageVector = Icons.Rounded.ChevronRight,
-            contentDescription = null,
-            tint = MenuChevron,
-            modifier = Modifier.size(22.dp),
-        )
-    }
-}
-
+/** Figma 토글 행: 높이 48, 좌우 16, 글자 16 Regular #17191A. */
 @Composable
 private fun MenuToggleRow(
     title: String,
@@ -245,14 +188,14 @@ private fun MenuToggleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
-            .padding(horizontal = 18.dp),
+            .height(48.dp)
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = title,
             modifier = Modifier.weight(1f),
-            color = MenuInk,
+            color = FigmaRowText,
             fontSize = 16.sp,
         )
         Switch(

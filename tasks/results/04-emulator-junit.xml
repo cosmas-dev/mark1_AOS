@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.cosmasbio.mark1.data.KitInputScreenTest" tests="19" failures="0" errors="0" skipped="0" time="3.033" timestamp="2026-12-03T08:01:48" hostname="localhost">
+  <properties>
+    <property name="device" value="Mark1_Pixel9_API35(AVD) - 15" />
+    <property name="flavor" value="" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="selectedQrPhotoLeadsToPendingReceipt" classname="com.cosmasbio.mark1.data.KitInputScreenTest" time="1.385" />
+  <testcase name="failedInputDoesNotConsumeKitAndLosslessCropKeepsQuantitationOnHold" classname="com.cosmasbio.mark1.data.reading.ReaderInputTest" time="0.235" />
+  <testcase name="malformedExpiredUnsupportedAndUnapprovedCodesAreRejected" classname="com.cosmasbio.mark1.data.reading.ReaderInputTest" time="0.001" />
+  <testcase name="photoDecodesOfflineAndKitFieldsMatch" classname="com.cosmasbio.mark1.data.reading.ReaderInputTest" time="0.031" />
+  <testcase name="simultaneousUseHasOneOwnerAndReopenReturnsExactJpegWithoutRecapture" classname="com.cosmasbio.mark1.data.reading.ReaderInputTest" time="0.027" />
+  <testcase name="capturesPngOverLocalReaderProtocol" classname="com.cosmasbio.mark1.data.reading.ReaderTransportTest" time="0.285" />
+  <testcase name="registrationSurvivesReopenAndUnrelatedEdits" classname="com.cosmasbio.mark1.data.RegistrationLocationTest" time="0.001" />
+  <testcase name="versionEightMigrationPreservesPeopleWithoutInventingLocation" classname="com.cosmasbio.mark1.data.RegistrationLocationTest" time="0.059" />
+  <testcase name="migrationFromActualV6SchemaPreservesReceivedOriginalAndResult" classname="com.cosmasbio.mark1.data.integrity.ResultPipelineTest" time="0.058" />
+  <testcase name="galleryCopyMatchesFinalPngAndRejectsChangedFile" classname="com.cosmasbio.mark1.data.integrity.ResultPipelineTest" time="0.087" />
+  <testcase name="frozenUploadSurvivesDatabaseReopenAndManualRetry" classname="com.cosmasbio.mark1.data.integrity.ResultPipelineTest" time="0.059" />
+  <testcase name="old_original_upload_is_never_promoted_or_deleted" classname="com.cosmasbio.mark1.data.integrity.ResultPipelineTest" time="0.032" />
+  <testcase name="migrationFromActualV7SchemaPreservesInFlightData" classname="com.cosmasbio.mark1.data.integrity.ResultPipelineTest" time="0.056" />
+  <testcase name="migrationFromActualV5SchemaPreservesLegacyExam" classname="com.cosmasbio.mark1.data.integrity.ResultPipelineTest" time="0.028" />
+  <testcase name="renderFailurePreservesExamAndReservation" classname="com.cosmasbio.mark1.data.integrity.ResultPipelineTest" time="0.032" />
+  <testcase name="old_cleanup_marker_never_deletes_preserved_original" classname="com.cosmasbio.mark1.data.integrity.ResultPipelineTest" time="0.027" />
+  <testcase name="concurrentRetryPreservesSerialFileAnalysisAndUploadState" classname="com.cosmasbio.mark1.data.integrity.ResultPipelineTest" time="0.083" />
+  <testcase name="unfinishedFileCanResumeButReadyFileCannotBeRegenerated" classname="com.cosmasbio.mark1.data.integrity.ResultPipelineTest" time="0.059" />
+  <testcase name="nativeNoLineAnalysisRetainsAnActualChannel" classname="com.cosmasbio.mark1.data.integrity.ResultPipelineTest" time="0.001" />
+</testsuite>

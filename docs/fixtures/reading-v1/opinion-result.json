@@ -1,0 +1,35 @@
+{
+  "record": "dfree.opinion.result/1",
+  "record_ref": "TEST-RECORD-03",
+  "history": {
+    "code": "H2",
+    "analyte": "FYL",
+    "events_ref": "F.hist.FYL.pos_events_90d"
+  },
+  "actions": [
+    "A1",
+    "A3",
+    "A4"
+  ],
+  "region_card": {
+    "county_fips": "06037",
+    "analyte": "FYL",
+    "horizon_w": 4,
+    "grade": "HIGH",
+    "range_pct": [
+      3.4,
+      7.1
+    ],
+    "outlook_ver": "test-outlook-1"
+  },
+  "verifier": [
+    "V6",
+    "V7",
+    "V8",
+    "V9"
+  ],
+  "opinion_ver": "test-op-1",
+  "rule_ver": "test-rule-1",
+  "corpus_ver": "test-corpus-1",
+  "input_sha256": "c2f9d61276f0828d4b9f0fe5fdea20dd80fd2d5772562f8d883cec3ad8c2a543"
+}

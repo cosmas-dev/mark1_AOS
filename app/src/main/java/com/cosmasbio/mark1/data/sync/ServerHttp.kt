@@ -20,6 +20,7 @@ class ServerHttpException(
     val retryAfterSeconds: Long?,
     /** 오류 envelope 의 `error.code`(예: `LOCAL_ONLY`, `INVALID_CREDENTIALS`). 없으면 null. */
     val errorCode: String? = null,
+    val requestId: String? = null,
 ) : IOException("HTTP $code")
 
 /** 2xx 인데 응답을 앱이 쓸 수 없는 경우(예: 로그인 응답에 access_token 이 없음). 서버 계약 불일치다. */
@@ -40,6 +41,28 @@ class ServerReply(val httpStatus: Int, val json: JsonObject?) {
     /** 서버가 준 접수 영수증 ID. */
     val receiptId: String? get() = json.stringOrNull("receipt_id")
 
+    /** Return only field names and reasons so server values never enter device logs. */
+    fun imageVerificationIssues(capture: com.cosmasbio.mark1.data.local.CaptureEntity, role: String = "WATERMARKED_RESULT", hash: String? = capture.imageSha256): List<String> = buildList {
+        fun checkField(key: String, matches: Boolean) {
+            if (json?.containsKey(key) != true) add("$key=missing")
+            else if (!matches) add("$key=mismatch")
+        }
+        checkField("capture_id", json.stringOrNull("capture_id") == capture.captureId)
+        checkField("upload_id", capture.uploadId != null && json.stringOrNull("upload_id") == capture.uploadId)
+        checkField("image_role", json.stringOrNull("image_role") == role)
+        checkField("integrity_status", json.stringOrNull("integrity_status") == "VERIFIED")
+        checkField("image_sha256", json.stringOrNull("image_sha256") == hash)
+        // The serial identifies the watermarked result, just as in the single-image LFA flow.
+        // The deployed ORIGINAL receipt may omit it. Verify the original's IDs and bytes here;
+        // uploadDual still requires the matching serial from /result-image before analysis.
+        // A serial returned for either role must match (including an explicit null).
+        if (role != "ORIGINAL" || json?.containsKey("result_serial") == true) {
+            checkField("result_serial", capture.resultSerial != null && json.stringOrNull("result_serial") == capture.resultSerial)
+        }
+        val received = json?.get("image_received") as? JsonPrimitive
+        checkField("image_received", received != null && !received.isString && received.booleanOrNull == true)
+    }
+
     /** 서버가 R2 에 저장한 이미지 키(응답에 있을 때만). */
     val imageKey: String? get() = json.stringOrNull("image_key")
 
@@ -52,7 +75,7 @@ class ServerReply(val httpStatus: Int, val json: JsonObject?) {
  * 예: `http=200 sync_status=COMPLETE review_required=false interpretation_status=uninterpreted result=null receipt=1faec2e2`
  */
 fun ServerReply.summary(): String {
-    val obj = json ?: return "http=$httpStatus (본문 없음)"
+    val obj = json ?: return "http=$httpStatus (no body)"
     fun field(key: String): String? = obj[key]?.let { (it as? JsonPrimitive)?.contentOrNull ?: "null" }
     val parts = buildList {
         add("http=$httpStatus")
@@ -70,6 +93,7 @@ fun Response<ResponseBody>.toReply(): ServerReply {
         val text = runCatching { errorBody()?.string() }.getOrNull().orEmpty()
         throw ServerHttpException(
             code = code(),
+            requestId = headers()["X-Request-Id"],
             serverMessage = extractErrorMessage(text),
             retryAfterSeconds = headers()["Retry-After"]?.trim()?.toLongOrNull(),
             errorCode = extractErrorCode(text),
@@ -125,6 +149,7 @@ fun classifyFailure(e: Throwable): FailureKind = when (e) {
         e.code == 503 && e.errorCode == ERROR_LOCAL_ONLY -> FailureKind.ACTION_REQUIRED
         else -> classifyByStatus(e.code)
     }
+    is com.cosmasbio.mark1.data.remote.InsecureServerUrlException,
     is ServerContractException -> FailureKind.ACTION_REQUIRED
     // 저장된 계정 정보가 로그인에서 거부됨 → 자동 재시도로는 해결되지 않고 다시 로그인해야 한다.
     is CredentialsRejectedException -> FailureKind.UNAUTHORIZED
@@ -145,6 +170,6 @@ private fun classifyByStatus(code: Int): FailureKind = when (code) {
 /** 사용자·로그용 짧은 설명. 서버가 준 설명이 있으면 덧붙이되 요청 본문은 절대 포함하지 않는다. */
 fun describeFailure(e: Throwable): String = when (e) {
     is ServerHttpException -> "HTTP ${e.code}" + (e.errorCode?.let { " [$it]" } ?: "") + (e.serverMessage?.let { ": $it" } ?: "")
-    is ServerContractException -> "서버 응답 형식 오류: ${e.message}"
+    is ServerContractException -> "Server response format error: ${e.message}"
     else -> e.javaClass.simpleName
 }

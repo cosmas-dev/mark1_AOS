@@ -49,7 +49,7 @@ class IvdAnalysisViewModel(
                 _uiState.value = IvdAnalysisUiState(
                     loading = false,
                     report = null,
-                    error = e.message ?: "분석 실패",
+                    error = e.message ?: "Analysis failed",
                 )
             }
         }

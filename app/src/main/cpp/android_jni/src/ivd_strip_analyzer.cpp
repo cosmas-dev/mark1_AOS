@@ -379,7 +379,8 @@ StripReport StripAnalyzer::analyze(const std::string& image_path, const std::opt
         ChannelResult res = analyzeChannel(profile, name);
         H1SplitInfo h1 = validateH1Split(res);
         double t_snr = res.t_line ? res.t_line->snr : -1.0;
-        if (t_snr > best_t_snr) {
+        // Retain a real analyzed channel even when every T-line is absent.
+        if (best_name.empty() || t_snr > best_t_snr) {
             best_t_snr = t_snr;
             best_name = name;
             best_result = std::move(res);

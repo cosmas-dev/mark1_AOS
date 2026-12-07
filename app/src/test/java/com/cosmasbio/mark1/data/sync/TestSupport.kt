@@ -115,13 +115,22 @@ class Harness(val server: MockWebServer, val store: FakeTokenStore, val session:
     companion object {
         /** [noAutoRetry] 가 true 면 OkHttp 가 끊어진 연결에서 같은 요청을 몰래 다시 보내지 않게 해서, "응답 유실"을 정확히 흉내 낸다. */
         fun create(server: MockWebServer, store: FakeTokenStore, noAutoRetry: Boolean = false): Harness {
-            val base = server.url("/").toString()
+            val mockUrl = server.url("/")
+            val base = mockUrl.newBuilder().scheme("https").port(mockUrl.port).build().toString()
             val session = ServerAuthSession(
                 baseUrl = base,
                 store = store,
                 credential = ServerCredential(Fixtures.USER, "pw-for-tests"),
                 apiFactory = { url, token ->
-                    ApiClient.create(url, token) { if (noAutoRetry) it.retryOnConnectionFailure(false) }
+                    ApiClient.create(url, token) { builder ->
+                        // Only this JVM fixture routes requests to the local HTTP MockWebServer.
+                        builder.addInterceptor { chain ->
+                            val request = chain.request()
+                            val target = request.url.newBuilder().scheme(mockUrl.scheme).host(mockUrl.host).port(mockUrl.port).build()
+                            chain.proceed(request.newBuilder().url(target).build())
+                        }
+                        if (noAutoRetry) builder.retryOnConnectionFailure(false)
+                    }
                 },
             )
             return Harness(server, store, session)

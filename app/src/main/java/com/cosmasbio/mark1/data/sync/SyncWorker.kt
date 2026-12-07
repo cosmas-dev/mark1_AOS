@@ -33,6 +33,9 @@ class SyncWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        if (com.cosmasbio.mark1.BuildConfig.READER_TEST_MODE) return Result.success()
+        // [임시] 대시보드(서버)로 보내지 않는다(gradle.properties 의 skipLoginAndUpload).
+        if (com.cosmasbio.mark1.BuildConfig.SKIP_LOGIN_AND_UPLOAD) return Result.success()
         val repository = ExamRepository(Mark1Database.getInstance(applicationContext))
 
         // 앱에 로그인한 계정으로 서버에 로그인한다. 로그인 이력이 없으면 보낼 수 없으므로
@@ -45,6 +48,9 @@ class SyncWorker(
         }
 
         // 이 계정이 검사한 건만 보낸다. 서버는 로그인한 계정을 검사자로 기록하기 때문이다.
+        val db = Mark1Database.getInstance(applicationContext)
+        val processor = com.cosmasbio.mark1.data.integrity.ResultImageProcessor(applicationContext, db)
+        for (id in db.captureDao().findResultRecovery(credential.userId)) processor.prepare(id)
         val pending = repository.pendingCaptures(credential.userId)
         if (pending.isEmpty()) return Result.success()
 
@@ -56,57 +62,34 @@ class SyncWorker(
             return Result.retry()
         }
 
-        val baseUrl = SyncConfig.serverUrl(applicationContext)
+        val baseUrl = try {
+            SyncConfig.serverUrl(applicationContext)
+        } catch (e: com.cosmasbio.mark1.data.remote.InsecureServerUrlException) {
+            Log.w(TAG, "Server URL requires HTTPS; pending uploads retained")
+            return Result.failure()
+        }
         val session = ServerAuthSession(baseUrl, store, credential)
         val uploader = CaptureUploader(repository, session)
 
-        // [개발 빌드] 서버가 앱 로그인 계정을 모르면 대체 계정으로 대신 올린다(SyncFallback 참고).
-        // 아이디가 같아도 비밀번호가 다르면 다른 계정 정보이므로 대체 계정으로 쓴다.
-        val fallback = SyncFallback.credential()?.takeIf { it.userId != credential.userId || it.password != credential.password }
-        val fallbackUploader by lazy {
-            val fallbackStore = ServerCredentialStore(applicationContext, FALLBACK_PREFS)
-            if (fallbackStore.userId() != fallback!!.userId) fallbackStore.save(fallback.userId, fallback.password)
-            CaptureUploader(repository, ServerAuthSession(baseUrl, fallbackStore, fallback))
-        }
-
-        var shouldRetry = false
-        for (capture in pending) {
-            // 최근 서버가 거부한 계정 정보로는 다시 로그인하지 않는다(반복 시도로 서버가 잠그는 것을 막는다).
-            var result: UploadOutcome = if (throttle.isRejected(credential)) {
-                UploadOutcome.Failed(FailureKind.UNAUTHORIZED, CredentialsRejectedException(401))
-            } else {
-                uploader.upload(capture, credential.userId).also {
-                    if (it is UploadOutcome.Failed && it.kind == FailureKind.UNAUTHORIZED) throttle.markRejected(credential)
+        val shouldRetry = uploadBatch(
+            captures = pending,
+            upload = { capture ->
+                if (throttle.isRejected(credential)) {
+                    UploadOutcome.Failed(FailureKind.UNAUTHORIZED, CredentialsRejectedException(401))
+                } else uploader.upload(capture, credential.userId)
+            },
+            onRateLimited = { error ->
+                throttle.blockUntil(System.currentTimeMillis() + SyncThrottle.lockoutMillis(error))
+            },
+            onOutcome = { capture, outcome ->
+                when (outcome) {
+                    UploadOutcome.OriginalOnlyCompleted -> Log.i(TAG, "original received; result image still pending")
+                    UploadOutcome.Completed -> Log.i(TAG, "synced capture=${capture.captureId}")
+                    UploadOutcome.ReviewReceived -> Log.i(TAG, "review received capture=${capture.captureId}")
+                    is UploadOutcome.Failed -> if (outcome.kind == FailureKind.UNAUTHORIZED) throttle.markRejected(credential)
                 }
-            }
-            if (result is UploadOutcome.Failed && result.kind == FailureKind.UNAUTHORIZED && fallback != null &&
-                !throttle.isRejected(fallback)
-            ) {
-                Log.i(TAG, "앱 로그인 계정을 서버가 거부함 - 대체 계정으로 전송 capture=${capture.captureId}")
-                // 위 시도에서 저장된 단계 상태(upload_id 등)를 이어받아 같은 묶음으로 보낸다.
-                val latest = repository.captureById(capture.captureId) ?: capture
-                result = fallbackUploader.upload(latest, fallback.userId).also {
-                    if (it is UploadOutcome.Failed && it.kind == FailureKind.UNAUTHORIZED) throttle.markRejected(fallback)
-                }
-            }
-            // 429 로 막히면 그 시간 동안은 더 시도하지 않는다.
-            (result as? UploadOutcome.Failed)?.error?.let { e ->
-                if (e is ServerHttpException && e.code == 429) {
-                    throttle.blockUntil(System.currentTimeMillis() + SyncThrottle.lockoutMillis(e))
-                }
-            }
-            when (val outcome = result) {
-                UploadOutcome.Completed -> Log.i(TAG, "synced capture=${capture.captureId}")
-                UploadOutcome.ReviewReceived -> Log.i(TAG, "review received capture=${capture.captureId}")
-                is UploadOutcome.Failed -> when (outcome.kind) {
-                    FailureKind.TRANSIENT -> shouldRetry = true
-                    // 토큰 갱신 · 로그인까지 거부됨: 자동 재시도로 해결되지 않으니 이번 실행을 멈춘다.
-                    FailureKind.UNAUTHORIZED -> return Result.success()
-                    // 영구 실패 · 충돌: 이 건은 사용자 조치가 필요하다. 다른 건은 계속 보낸다.
-                    FailureKind.ACTION_REQUIRED, FailureKind.CONFLICT -> Unit
-                }
-            }
-        }
+            },
+        )
         return if (shouldRetry) Result.retry() else Result.success()
     }
 
@@ -120,6 +103,9 @@ class SyncWorker(
          * 앱이 종료되어도 WorkManager 가 큐를 유지한다.
          */
         fun enqueue(context: Context) {
+            if (com.cosmasbio.mark1.BuildConfig.READER_TEST_MODE) return
+            // [임시] 대시보드(서버)로 보내지 않는다(gradle.properties 의 skipLoginAndUpload).
+            if (com.cosmasbio.mark1.BuildConfig.SKIP_LOGIN_AND_UPLOAD) return
             val request = OneTimeWorkRequestBuilder<SyncWorker>()
                 .setConstraints(
                     Constraints.Builder()

@@ -17,6 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import com.cosmasbio.mark1.BuildConfig
+import com.cosmasbio.mark1.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,10 +32,23 @@ data class TestResultRow(
     val negative: Boolean,
 )
 
-val sampleTestResultRows = listOf(
-    TestResultRow("마리화나", "0.3", "ng/mL", negative = true),
-    TestResultRow("펜타닐", "21.5", "ng/mL", negative = false),
-)
+/** Current reader analyses contain no calibrated per-analyte reading. Only the demo renders sample rows. */
+@Composable
+internal fun AnalyteResults(content: @Composable (List<TestResultRow>) -> Unit) {
+    if (BuildConfig.OFFLINE_DEMO) {
+        content(listOf(
+            TestResultRow(stringResource(R.string.report_result_substance_marijuana), "0.3", "ng/mL", negative = true),
+            TestResultRow(stringResource(R.string.report_result_substance_fentanyl), "21.5", "ng/mL", negative = false),
+        ))
+    } else {
+        Text(
+            text = stringResource(R.string.report_analyte_result_unavailable),
+            modifier = Modifier.fillMaxWidth().figmaCardBackground().padding(16.dp),
+            color = ActionInk,
+            fontSize = 16.sp,
+        )
+    }
+}
 
 internal val ActionInk = Color(0xFF16181A)
 internal val ActionSubText = Color(0xFF868D93)
@@ -45,26 +61,15 @@ internal val PositiveText = Color(0xFFFF4E59)
 
 /** 검사 후 조치 / 저장 완료 화면에서 공통으로 쓰는 결과 요약 카드. */
 @Composable
-fun ResultSummaryCard(
-    rows: List<TestResultRow>,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(ActionCardBg),
-    ) {
-        rows.forEachIndexed { index, row ->
-            if (index > 0) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(ActionDivider),
-                )
+fun ResultSummaryCard() {
+    AnalyteResults { rows ->
+        Column(Modifier.fillMaxWidth().figmaCardBackground()) {
+            rows.forEachIndexed { index, row ->
+                if (index > 0) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(1.dp).background(FigmaSeparatorColor))
+                }
+                ResultSummaryRow(row)
             }
-            ResultSummaryRow(row)
         }
     }
 }

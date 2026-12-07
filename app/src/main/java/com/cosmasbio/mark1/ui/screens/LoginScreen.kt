@@ -52,7 +52,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cosmasbio.mark1.R
@@ -228,16 +227,10 @@ private fun LoginHeader(onBack: () -> Unit) {
             .fillMaxWidth()
             .height(64.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 12.dp)
-                .size(40.dp)
-                .shadow(6.dp, CircleShape)
-                .clip(CircleShape)
-                .background(Color.White)
-                .clickable(onClick = onBack),
-            contentAlignment = Alignment.Center,
+        FigmaCircleButton(
+            onClick = onBack,
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp),
+            size = 40.dp,
         ) {
             Icon(
                 imageVector = Icons.Rounded.ChevronLeft,
@@ -401,7 +394,6 @@ private fun HelpLink(text: String, onClick: () -> Unit) {
         color = LoginInk,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
-        textDecoration = TextDecoration.Underline,
     )
 }
 
@@ -411,6 +403,7 @@ private fun SubmitButton(enabled: Boolean, submitting: Boolean, onClick: () -> U
         modifier = Modifier
             .fillMaxWidth()
             .height(60.dp)
+            .then(if (enabled) Modifier.blackButtonShadow(RoundedCornerShape(30.dp)) else Modifier)
             .clip(RoundedCornerShape(30.dp))
             .background(if (enabled) Color.Black else LoginDisabledBg)
             .clickable(enabled = enabled, onClick = onClick),
@@ -421,7 +414,6 @@ private fun SubmitButton(enabled: Boolean, submitting: Boolean, onClick: () -> U
             color = if (enabled) Color.White else LoginDisabledText,
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
-            textDecoration = TextDecoration.Underline,
         )
     }
 }

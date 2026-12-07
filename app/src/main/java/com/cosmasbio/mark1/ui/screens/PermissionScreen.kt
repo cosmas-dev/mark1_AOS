@@ -50,11 +50,11 @@ private data class PermissionItem(
 )
 
 private val permissionItems = listOf(
-    PermissionItem(Icons.Outlined.NotificationsNone, "알림", "알림 메시지 발송"),
-    PermissionItem(Icons.Outlined.PhotoCamera, "카메라", "키트, QR코드 촬영"),
-    PermissionItem(Icons.Outlined.Image, "사진", "진단키트 이미지 분석"),
-    PermissionItem(Icons.Outlined.LocationOn, "위치", "리더기, 진단 위치 확인"),
-    PermissionItem(Icons.Outlined.Face, "Face ID", "로그인 및 인증서비스 제공"),
+    PermissionItem(Icons.Outlined.NotificationsNone, "Notifications", "Send notification messages"),
+    PermissionItem(Icons.Outlined.PhotoCamera, "Camera", "Capture kits and QR codes"),
+    PermissionItem(Icons.Outlined.Image, "Photos", "Analyze diagnostic kit images"),
+    PermissionItem(Icons.Outlined.LocationOn, "Location", "Check reader and diagnosis location"),
+    PermissionItem(Icons.Outlined.Face, "Face ID", "Provide sign-in and authentication"),
 )
 
 @Composable
@@ -85,7 +85,7 @@ fun PermissionScreen(
         ) {
             Spacer(Modifier.weight(.7f))
             Text(
-                text = "앱 사용을 위해\n접근 권한을 허용해주세요",
+                text = "Allow access permissions\nto use the app",
                 color = Color.Black,
                 fontSize = 30.sp,
                 lineHeight = 38.sp,
@@ -99,7 +99,7 @@ fun PermissionScreen(
 
             Spacer(Modifier.weight(.5f))
             Text(
-                text = "선택 권한의 경우 허용하지 않아도 서비스를 사용할 수 있으나\n일부 서비스 이용이 제한될 수 있습니다.",
+                text = "Optional permissions can be declined, but\nsome services may be limited.",
                 modifier = Modifier.fillMaxWidth(),
                 color = Color(0xFF9E9E9E),
                 fontSize = 16.sp,
@@ -121,7 +121,8 @@ fun PermissionScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(74.dp),
+                    .height(74.dp)
+                    .blackButtonShadow(RoundedCornerShape(37.dp)),
                 enabled = !requesting,
                 shape = RoundedCornerShape(37.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -132,7 +133,7 @@ fun PermissionScreen(
                 ),
             ) {
                 Text(
-                    text = if (requesting) "권한 요청 중..." else "동의하고 시작",
+                    text = if (requesting) "Requesting permissions..." else "Agree and start",
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,

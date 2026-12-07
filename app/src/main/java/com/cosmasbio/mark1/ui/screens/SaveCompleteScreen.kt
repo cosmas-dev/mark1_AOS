@@ -39,9 +39,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cosmasbio.mark1.R
+import com.cosmasbio.mark1.data.local.SyncStatus
 
-private val CompleteTop = Color(0xFFF1F3F5)
-private val CompleteBottom = Color(0xFFDCE2E7)
+private val CompleteTop = Color(0xFFE8EEF2) // 홈 배경 bg-3
+private val CompleteBottom = Color(0xFFBBC5CC) // 홈 배경 bg-4
 private val CompleteCheckBg = Color(0xFF6F8090)
 private val CompleteLinkBlue = Color(0xFF2563EB)
 
@@ -52,6 +53,11 @@ fun SaveCompleteScreen(
     onStartNewExam: () -> Unit,
     onViewRecords: () -> Unit,
     modifier: Modifier = Modifier,
+    demoSyncStatus: SyncStatus? = null,
+    demoSyncError: String? = null,
+    demoUploading: Boolean = false,
+    demoSyncActionLabel: String = "Retry Dashboard Upload",
+    onRetryDemoUpload: (() -> Unit)? = null,
 ) {
     val clipboard = LocalClipboardManager.current
 
@@ -97,7 +103,7 @@ fun SaveCompleteScreen(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = stringResource(R.string.save_complete_synced_message),
+                text = stringResource(if (com.cosmasbio.mark1.BuildConfig.OFFLINE_DEMO) R.string.save_complete_synced_message else R.string.s8_local_saved),
                 color = ActionSubText,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,
@@ -116,7 +122,7 @@ fun SaveCompleteScreen(
 
                 Spacer(Modifier.height(6.dp))
                 ActionSectionTitle(stringResource(R.string.save_complete_result_summary_title))
-                ResultSummaryCard(rows = sampleTestResultRows)
+                ResultSummaryCard()
             }
 
             Spacer(Modifier.height(20.dp))
@@ -125,6 +131,7 @@ fun SaveCompleteScreen(
         CompleteBottomActions(
             onStartNewExam = onStartNewExam,
             onViewRecords = onViewRecords,
+            adminConsoleEnabled = onRetryDemoUpload == null || demoSyncStatus == SyncStatus.SYNCED,
         )
     }
 }
@@ -135,8 +142,8 @@ private fun ExamIdCard(examId: String, onCopy: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(ActionCardBg)
+            // Figma 카드: 모서리 20, 흰색 80%→40% 그라데이션, 그림자 X0 Y4 블러 8 검정 8%.
+            .figmaCardBackground()
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -162,6 +169,7 @@ private fun ExamIdCard(examId: String, onCopy: () -> Unit) {
 private fun CompleteBottomActions(
     onStartNewExam: () -> Unit,
     onViewRecords: () -> Unit,
+    adminConsoleEnabled: Boolean,
 ) {
     Column(
         modifier = Modifier
@@ -173,6 +181,7 @@ private fun CompleteBottomActions(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
+                .blackButtonShadow(CircleShape)
                 .clip(CircleShape)
                 .background(Color.Black)
                 .clickable(onClick = onStartNewExam),
@@ -187,7 +196,8 @@ private fun CompleteBottomActions(
                 .fillMaxWidth()
                 .height(56.dp)
                 .clip(CircleShape)
-                .background(Color(0xFFE7EBEE))
+                // Figma 댓글(#132): 버튼 배경컬러 #FFFFFF.
+                .background(Color.White)
                 .clickable(onClick = onViewRecords),
             contentAlignment = Alignment.Center,
         ) {
@@ -196,7 +206,7 @@ private fun CompleteBottomActions(
 
         Spacer(Modifier.height(14.dp))
         Row(
-            modifier = Modifier.clickable(onClick = rememberOpenAdminConsole()),
+            modifier = Modifier.clickable(enabled = adminConsoleEnabled, onClick = rememberOpenAdminConsole()),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(

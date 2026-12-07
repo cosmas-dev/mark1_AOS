@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,11 +20,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronLeft
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -39,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -64,28 +68,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cosmasbio.mark1.R
 import com.cosmasbio.mark1.data.local.SyncStatus
+import com.cosmasbio.mark1.model.ExamHistoryQuery
+import com.cosmasbio.mark1.model.LegacyTSignal
+import com.cosmasbio.mark1.model.legacyTSignal
 import com.cosmasbio.mark1.model.ExamHistoryRow
+import com.cosmasbio.mark1.model.ExamHistorySearchField
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAdjusters
 import java.time.temporal.WeekFields
 import java.util.Locale
 
-private val ReportTop = Color(0xFFEFF3F6)
-private val ReportBottom = Color(0xFFD5DDE4)
+private val ReportTop = Color(0xFFE8EEF2) // 홈 배경 bg-3
+private val ReportBottom = Color(0xFFBBC5CC) // 홈 배경 bg-4
 private val ReportInk = Color(0xFF16181A)
 private val ReportSubText = Color(0xFF868D93)
 private val ReportTabTrack = Color(0xFFE3E7EB)
 
 private enum class ReportPeriod { Day, Week, Month, Year }
-
-private enum class ReportSearchFilter {
-    All,
-    Name,
-    DiagnosisType,
-    Organization,
-}
 
 @Composable
 private fun reportPeriodLabel(period: ReportPeriod): String = when (period) {
@@ -96,16 +98,17 @@ private fun reportPeriodLabel(period: ReportPeriod): String = when (period) {
 }
 
 @Composable
-private fun reportSearchFilterLabel(filter: ReportSearchFilter): String = when (filter) {
-    ReportSearchFilter.All -> stringResource(R.string.diag_report_filter_all)
-    ReportSearchFilter.Name -> stringResource(R.string.diag_report_filter_name)
-    ReportSearchFilter.DiagnosisType -> stringResource(R.string.diag_report_filter_diagnosis_type)
-    ReportSearchFilter.Organization -> stringResource(R.string.diag_report_filter_organization)
+private fun reportSearchFilterLabel(filter: ExamHistorySearchField): String = when (filter) {
+    ExamHistorySearchField.All -> stringResource(R.string.diag_report_filter_all)
+    ExamHistorySearchField.Name -> stringResource(R.string.diag_report_filter_name)
+    ExamHistorySearchField.DiagnosisType -> stringResource(R.string.diag_report_filter_diagnosis_type)
+    ExamHistorySearchField.Organization -> stringResource(R.string.diag_report_filter_organization)
 }
 
 @Composable
 fun DiagnosisReportScreen(
-    examHistory: List<ExamHistoryRow>,
+    loadHistory: ExamHistoryLoader,
+    latestExamTime: Long?,
     onMenuClick: () -> Unit,
     onAddClick: () -> Unit,
     onItemClick: (ExamHistoryRow) -> Unit,
@@ -117,49 +120,57 @@ fun DiagnosisReportScreen(
     modifier: Modifier = Modifier,
 ) {
     // 홈 화면과 동일한 비율로 하단 내비게이션 크기를 맞추기 위한 값 (디자인 기준 360dp).
-    val scale = LocalConfiguration.current.screenWidthDp.dp / 360.dp
+    val scale = com.cosmasbio.mark1.ui.theme.DESIGN_WIDTH_DP / 360f
     var selectedPeriod by remember { mutableStateOf(ReportPeriod.Day) }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
     var didAutoJumpToLatest by remember { mutableStateOf(false) }
     var isSearchMode by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
-    var searchFilter by remember { mutableStateOf(ReportSearchFilter.All) }
+    var searchFilter by remember { mutableStateOf(ExamHistorySearchField.All) }
 
     // 검색 모드에서는 기기 뒤로가기로 검색을 닫고 평소 헤더로 돌아간다.
     BackHandler(enabled = isSearchMode) {
         isSearchMode = false
         searchQuery = ""
-        searchFilter = ReportSearchFilter.All
+        searchFilter = ExamHistorySearchField.All
     }
 
     // 오늘 날짜에 기록이 없는 경우가 많으므로, 데이터가 처음 로드되면
     // 가장 최근 검사가 있는 날짜로 한 번만 자동 이동한다(이후 수동 이동은 그대로 존중).
-    LaunchedEffect(examHistory) {
-        if (!didAutoJumpToLatest && examHistory.isNotEmpty()) {
-            selectedDate = examHistory.maxBy { it.capturedAt }.localDate()
+    LaunchedEffect(latestExamTime) {
+        if (!didAutoJumpToLatest && latestExamTime != null) {
+            selectedDate = Instant.ofEpochMilli(latestExamTime).atZone(ZoneId.systemDefault()).toLocalDate()
             didAutoJumpToLatest = true
         }
     }
 
-    val periodFilteredRows = remember(examHistory, selectedPeriod, selectedDate) {
-        examHistory.filter { matchesPeriod(it, selectedDate, selectedPeriod) }
-    }
-    val visibleRows = remember(periodFilteredRows, searchQuery, searchFilter) {
-        val query = searchQuery.trim()
-        if (query.isEmpty()) {
-            periodFilteredRows
-        } else {
-            periodFilteredRows.filter { row -> row.matchesSearch(query, searchFilter) }
+    val query = remember(selectedDate, selectedPeriod, searchQuery, searchFilter) {
+        val zone = ZoneId.systemDefault()
+        val start = when (selectedPeriod) {
+            ReportPeriod.Day -> selectedDate
+            ReportPeriod.Week -> selectedDate.with(
+                TemporalAdjusters.previousOrSame(WeekFields.of(Locale.getDefault()).firstDayOfWeek),
+            )
+            ReportPeriod.Month -> selectedDate.withDayOfMonth(1)
+            ReportPeriod.Year -> selectedDate.withDayOfYear(1)
         }
+        val nextStart = shiftDate(start, selectedPeriod, 1)
+        ExamHistoryQuery(
+            fromMillis = start.atStartOfDay(zone).toInstant().toEpochMilli(),
+            throughMillis = nextStart.atStartOfDay(zone).toInstant().toEpochMilli() - 1,
+            searchText = searchQuery.trim(),
+            searchField = searchFilter,
+        )
     }
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(ReportTop, ReportBottom)))
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
+        Column(Modifier.fillMaxSize()) {
         if (isSearchMode) {
             ReportSearchBar(
                 query = searchQuery,
@@ -187,50 +198,52 @@ fun DiagnosisReportScreen(
             modifier = Modifier.padding(horizontal = 16.dp),
         )
 
-        if (visibleRows.isEmpty()) {
-            if (isSearchMode && searchQuery.isNotBlank()) {
-                ReportSearchEmptyState(modifier = Modifier.weight(1f), query = searchQuery)
-            } else {
-                ReportEmptyState(
-                    modifier = Modifier.weight(1f),
-                    onAddClick = onAddClick,
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-            ) {
-                Spacer(Modifier.height(18.dp))
-                visibleRows.forEach { row ->
-                    ReportCard(
-                        row = row,
-                        onClick = { onItemClick(row) },
-                        onMoreClick = { onMoreClick(row) },
-                        onRetrySync = { onRetrySync(row.captureId) },
-                    )
-                    Spacer(Modifier.height(14.dp))
+        key(query) {
+            val listState = rememberLazyListState()
+            val history = rememberExamHistory(query, listState, loadHistory)
+            when {
+                history == null -> Box(
+                    Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
                 }
-                Spacer(Modifier.height(10.dp))
+                history.rows.isEmpty() -> {
+                    val emptyModifier = Modifier.weight(1f).padding(bottom = 118.dp)
+                    if (isSearchMode && searchQuery.isNotBlank()) {
+                        ReportSearchEmptyState(modifier = emptyModifier, query = searchQuery)
+                    } else {
+                        ReportEmptyState(modifier = emptyModifier, onAddClick = onAddClick)
+                    }
+                }
+                else -> LazyColumn(
+                    state = listState,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(start = 16.dp, top = 18.dp, end = 16.dp, bottom = 128.dp),
+                ) {
+                    items(history.rows, key = { (if (it.readingRevision == null) "legacy/" else "reader/") + it.captureId }) { row ->
+                        ReportCard(
+                            row = row,
+                            onClick = { onItemClick(row) },
+                            onMoreClick = { onMoreClick(row) },
+                            onRetrySync = { onRetrySync(row.captureId) },
+                        )
+                        Spacer(Modifier.height(14.dp))
+                    }
+                }
             }
         }
 
-        Spacer(Modifier.height(14.dp))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            BottomNavigation(
-                onHomeClick = onHomeClick,
-                onChecklistClick = onChecklistClick,
-                onDocumentClick = {},
-                onSettingsClick = onSettingsClick,
-                selected = BottomNavKey.Document,
-                scale = scale,
-                // 홈 화면과 동일하게 좌우 여백 20dp씩(화면 폭 360dp 기준 320dp)으로 맞춘다.
-                modifier = Modifier.width(320.dp * scale),
-            )
         }
-        Spacer(Modifier.height(10.dp))
+
+        // 하단 내비게이션은 카드 목록 위에 떠 있고, 카드는 화면 맨 아래까지 이어져 내비게이션 뒤로 스크롤된다.
+        FloatingBottomNavigation(
+            selected = BottomNavKey.Document,
+            onHomeClick = onHomeClick,
+            onChecklistClick = onChecklistClick,
+            onDocumentClick = {},
+            onSettingsClick = onSettingsClick,
+        )
     }
 }
 
@@ -269,8 +282,8 @@ private fun ReportHeader(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
 private fun ReportSearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
-    filter: ReportSearchFilter,
-    onFilterChange: (ReportSearchFilter) -> Unit,
+    filter: ExamHistorySearchField,
+    onFilterChange: (ExamHistorySearchField) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -309,7 +322,7 @@ private fun ReportSearchBar(
                     .clip(RoundedCornerShape(16.dp))
                     .background(Color.White),
             ) {
-                ReportSearchFilter.entries.forEach { option ->
+                ExamHistorySearchField.entries.forEach { option ->
                     DropdownMenuItem(
                         text = {
                             Text(
@@ -488,6 +501,7 @@ private fun ReportEmptyState(modifier: Modifier = Modifier, onAddClick: () -> Un
         Box(
             modifier = Modifier
                 .size(56.dp)
+                .blackButtonShadow(CircleShape)
                 .clip(CircleShape)
                 .background(Color.Black)
                 .clickable(onClick = onAddClick),
@@ -508,17 +522,11 @@ private fun ReportCard(row: ExamHistoryRow, onClick: () -> Unit, onMoreClick: ()
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 10.dp,
-                shape = RoundedCornerShape(30.dp),
-                ambientColor = Color.Black.copy(alpha = .13f),
-                spotColor = Color.Black.copy(alpha = .18f),
-            )
-            .clip(RoundedCornerShape(30.dp))
-            .background(Color.White.copy(alpha = .65f))
-            .border(1.dp, Color.White.copy(alpha = .88f), RoundedCornerShape(30.dp))
+            // Figma 카드: 모서리 20, 흰색 80%→40% 그라데이션, 그림자 X0 Y4 블러 8 검정 8%.
+            .figmaCardBackground(20.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 25.dp, vertical = 23.dp),
+            // iOS 와 같은 카드 안쪽 여백 16.
+            .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Column(modifier = Modifier.weight(1f)) {
@@ -555,33 +563,48 @@ private fun ReportCard(row: ExamHistoryRow, onClick: () -> Unit, onMoreClick: ()
                 Text(
                     text = row.personName.ifBlank { stringResource(R.string.diag_report_no_name) },
                     color = Color(0xFF151719),
-                    fontSize = 28.sp,
-                    lineHeight = 32.sp,
+                    fontSize = 24.sp,
+                    lineHeight = 29.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .size(50.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = .92f))
-                    .clickable(onClick = onMoreClick),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.MoreHoriz,
-                    contentDescription = stringResource(R.string.diag_report_more_content_description),
-                    tint = Color.Black,
-                    modifier = Modifier.size(27.dp),
-                )
+            if (row.readingRevision == null) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = .92f))
+                        .clickable(onClick = onMoreClick),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreHoriz,
+                        contentDescription = stringResource(R.string.diag_report_more_content_description),
+                        tint = Color.Black,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
 
         Spacer(Modifier.height(13.dp))
+        if (row.readingRevision != null) {
+            ReadingHistorySummary(row)
+            return@Column
+        }
         ReportDetailRow(label = stringResource(R.string.diag_report_type_label), value = row.diagnosisType.ifBlank { "-" })
         Spacer(Modifier.height(8.dp))
         ReportDetailRow(label = stringResource(R.string.diag_report_items_label), value = row.diagnosisItems.ifBlank { "-" })
+        Spacer(Modifier.height(8.dp))
+        val signalRes = when (row.legacyTSignal()) {
+            LegacyTSignal.NO_ANALYSIS -> R.string.history_no_analysis
+            LegacyTSignal.UNAVAILABLE -> R.string.history_signal_unavailable
+            LegacyTSignal.DETECTED -> R.string.history_signal_detected
+            LegacyTSignal.WEAK -> R.string.history_signal_weak
+            LegacyTSignal.NOT_DETECTED -> R.string.history_signal_not_detected
+        }
+        ReportDetailRow(stringResource(R.string.history_t_signal), stringResource(signalRes))
         Spacer(Modifier.height(8.dp))
         SyncStatusRow(row.syncStatus, row.interpretationStatus, onRetry = onRetrySync)
     }
@@ -605,16 +628,16 @@ private fun SyncStatusRow(status: SyncStatus, interpretationStatus: String?, onR
         }
     }
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.sync_status_label), color = ReportInk, fontSize = 17.sp)
+        Text(stringResource(R.string.sync_status_label), color = ReportInk, fontSize = 14.sp)
         Spacer(Modifier.weight(1f))
-        Text(text = stringResource(labelRes), color = color, fontSize = 17.sp, textAlign = TextAlign.End)
+        Text(text = if (com.cosmasbio.mark1.BuildConfig.OFFLINE_DEMO) "DEMO · Local only" else stringResource(labelRes), color = color, fontSize = 14.sp, textAlign = TextAlign.End)
         // 사용자 조치가 필요해 멈춘 건은 같은 묶음으로 다시 시도할 수 있다.
         if (status == SyncStatus.ACTION_REQUIRED) {
             Spacer(Modifier.size(10.dp))
             Text(
                 text = stringResource(R.string.sync_status_retry),
                 color = Color(0xFF3D6BFF),
-                fontSize = 17.sp,
+                fontSize = 14.sp,
                 modifier = Modifier.clickable(onClick = onRetry),
             )
         }
@@ -624,12 +647,12 @@ private fun SyncStatusRow(status: SyncStatus, interpretationStatus: String?, onR
 @Composable
 private fun ReportDetailRow(label: String, value: String) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = ReportInk, fontSize = 17.sp)
+        Text(label, color = ReportInk, fontSize = 14.sp)
         Spacer(Modifier.weight(1f))
         Text(
             text = value,
             color = ReportSubText,
-            fontSize = 17.sp,
+            fontSize = 14.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.End,
@@ -639,32 +662,6 @@ private fun ReportDetailRow(label: String, value: String) {
 
 private fun ExamHistoryRow.localDate(): LocalDate =
     Instant.ofEpochMilli(capturedAt).atZone(ZoneId.systemDefault()).toLocalDate()
-
-private fun matchesPeriod(row: ExamHistoryRow, date: LocalDate, period: ReportPeriod): Boolean {
-    val rowDate = row.localDate()
-    return when (period) {
-        ReportPeriod.Day -> rowDate == date
-        ReportPeriod.Week -> {
-            val field = WeekFields.of(Locale.getDefault())
-            rowDate.get(field.weekOfWeekBasedYear()) == date.get(field.weekOfWeekBasedYear()) &&
-                rowDate.get(field.weekBasedYear()) == date.get(field.weekBasedYear())
-        }
-        ReportPeriod.Month -> rowDate.year == date.year && rowDate.month == date.month
-        ReportPeriod.Year -> rowDate.year == date.year
-    }
-}
-
-private fun ExamHistoryRow.matchesSearch(query: String, filter: ReportSearchFilter): Boolean =
-    when (filter) {
-        ReportSearchFilter.All ->
-            personName.contains(query, ignoreCase = true) ||
-                diagnosisType.contains(query, ignoreCase = true) ||
-                diagnosisItems.contains(query, ignoreCase = true) ||
-                organization.contains(query, ignoreCase = true)
-        ReportSearchFilter.Name -> personName.contains(query, ignoreCase = true)
-        ReportSearchFilter.DiagnosisType -> diagnosisType.contains(query, ignoreCase = true)
-        ReportSearchFilter.Organization -> organization.contains(query, ignoreCase = true)
-    }
 
 private fun shiftDate(date: LocalDate, period: ReportPeriod, amount: Long): LocalDate =
     when (period) {

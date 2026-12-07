@@ -1,5 +1,11 @@
 package com.cosmasbio.mark1.data.local
 
+import com.cosmasbio.mark1.data.input.ReaderInput
+import com.cosmasbio.mark1.data.input.ReaderInputChunk
+import com.cosmasbio.mark1.data.input.ReaderInputDao
+import com.cosmasbio.mark1.data.reading.LocalReadingDao
+import com.cosmasbio.mark1.data.reading.LocalReadingRow
+import com.cosmasbio.mark1.data.reading.LocalLaneRow
 import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
@@ -9,19 +15,27 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [
+        ReaderInput::class,
+        ReaderInputChunk::class,
+        LocalReadingRow::class,
+        LocalLaneRow::class,
         AccountEntity::class,
         PersonEntity::class,
         CaptureEntity::class,
         AnalysisEntity::class,
+        SerialCounterEntity::class,
     ],
-    version = 5,
-    exportSchema = false,
+    version = 11,
+    exportSchema = true,
 )
 abstract class Mark1Database : RoomDatabase() {
+    abstract fun localReadingDao(): LocalReadingDao
+    abstract fun readerInputDao(): ReaderInputDao
     abstract fun accountDao(): AccountDao
     abstract fun personDao(): PersonDao
     abstract fun captureDao(): CaptureDao
     abstract fun analysisDao(): AnalysisDao
+    abstract fun serialCounterDao(): SerialCounterDao
 
     companion object {
         @Volatile
@@ -87,6 +101,82 @@ abstract class Mark1Database : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE captures ADD COLUMN resultStatus TEXT NOT NULL DEFAULT 'LEGACY'")
+                listOf("resultError", "resultSerial", "resultIssuerId", "payloadCanonical", "payloadHash",
+                    "resultImagePath", "resultSha256", "remoteResultImageKey").forEach {
+                    db.execSQL("ALTER TABLE captures ADD COLUMN $it TEXT")
+                }
+                db.execSQL("ALTER TABLE captures ADD COLUMN resultSequence INTEGER")
+                db.execSQL("ALTER TABLE captures ADD COLUMN resultImageSynced INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("CREATE UNIQUE INDEX index_captures_resultSerial ON captures(resultSerial)")
+                db.execSQL("CREATE UNIQUE INDEX index_captures_resultIssuerId_resultSequence ON captures(resultIssuerId, resultSequence)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS serial_counter (issuerId TEXT NOT NULL PRIMARY KEY, lastSequence INTEGER NOT NULL)")
+            }
+        }
+
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE captures ADD COLUMN sourceImageSha256 TEXT")
+                db.execSQL("ALTER TABLE captures ADD COLUMN imageRole TEXT NOT NULL DEFAULT 'ORIGINAL'")
+                db.execSQL("ALTER TABLE captures ADD COLUMN sourceCleanupPath TEXT")
+                // Preserve files and in-flight/received original uploads. Conversion is verified in code.
+            }
+        }
+
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE captures ADD COLUMN uploadSnapshot TEXT")
+                // These older requests may already exist on the server. Their exact original bodies
+                // cannot be reconstructed from editable rows. Preserve a marker even after UI requeue.
+                db.execSQL("UPDATE captures SET uploadSnapshot = '' WHERE uploadId IS NOT NULL AND " +
+                    "(personSynced = 1 OR metaSynced = 1 OR imageSynced = 1 OR resultImageSynced = 1 OR analysisSynced = 1 " +
+                    "OR syncStatus IN ('UPLOADING', 'FAILED', 'ACTION_REQUIRED', 'REVIEW_RECEIVED', 'CONFLICT'))")
+            }
+        }
+
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE persons ADD COLUMN registration_regionName TEXT")
+                db.execSQL("ALTER TABLE persons ADD COLUMN registration_latitude REAL")
+                db.execSQL("ALTER TABLE persons ADD COLUMN registration_longitude REAL")
+                db.execSQL("ALTER TABLE persons ADD COLUMN registration_accuracyMeters REAL")
+                db.execSQL("ALTER TABLE persons ADD COLUMN registration_capturedAt INTEGER")
+            }
+        }
+
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""CREATE TABLE reader_inputs (
+                    captureId TEXT NOT NULL PRIMARY KEY, kitKey TEXT NOT NULL, signedQr BLOB NOT NULL,
+                    imageSha256 TEXT NOT NULL, imageFormat TEXT NOT NULL, width INTEGER NOT NULL,
+                    height INTEGER NOT NULL, byteCount INTEGER NOT NULL, receivedAt INTEGER NOT NULL,
+                    command TEXT NOT NULL, authenticity TEXT NOT NULL, quantitationHold TEXT NOT NULL,
+                    personId TEXT, ownerUserId TEXT, readerModel TEXT NOT NULL)""")
+                db.execSQL("CREATE UNIQUE INDEX index_reader_inputs_kitKey ON reader_inputs(kitKey)")
+                db.execSQL("""CREATE TABLE reader_input_chunks (
+                    captureId TEXT NOT NULL, part INTEGER NOT NULL, ciphertext BLOB NOT NULL,
+                    PRIMARY KEY(captureId, part), FOREIGN KEY(captureId) REFERENCES reader_inputs(captureId)
+                    ON UPDATE NO ACTION ON DELETE CASCADE)""")
+            }
+        }
+
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE reader_inputs ADD COLUMN examPlace BLOB")
+                db.execSQL("""CREATE TABLE local_readings (
+                    captureId TEXT NOT NULL, revision INTEGER NOT NULL, runKey TEXT NOT NULL,
+                    envelope BLOB NOT NULL, transferState TEXT NOT NULL, PRIMARY KEY(captureId, revision),
+                    FOREIGN KEY(captureId) REFERENCES reader_inputs(captureId) ON DELETE CASCADE)""")
+                db.execSQL("CREATE UNIQUE INDEX index_local_readings_captureId_runKey ON local_readings(captureId, runKey)")
+                db.execSQL("""CREATE TABLE local_reading_lanes (
+                    captureId TEXT NOT NULL, revision INTEGER NOT NULL, slot INTEGER NOT NULL,
+                    envelope BLOB NOT NULL, PRIMARY KEY(captureId, revision, slot),
+                    FOREIGN KEY(captureId, revision) REFERENCES local_readings(captureId, revision) ON DELETE CASCADE)""")
+            }
+        }
+
         fun getInstance(context: Context): Mark1Database =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -94,7 +184,7 @@ abstract class Mark1Database : RoomDatabase() {
                     Mark1Database::class.java,
                     "mark1.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                     .build()
                     .also { instance = it }
             }

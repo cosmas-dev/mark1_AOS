@@ -1,5 +1,7 @@
 package com.cosmasbio.mark1.data.remote
 
+import com.cosmasbio.mark1.BuildConfig
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -8,6 +10,7 @@ import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import retrofit2.http.GET
 import retrofit2.http.Body
 import retrofit2.Response
 import okhttp3.ResponseBody
@@ -45,6 +48,9 @@ data class PersonCreateDto(
     val email: String = "",
     @SerialName("phone_number") val phoneNumber: String = "",
     val organization: String = "",
+    @SerialName("region_name") val regionName: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
 )
 
 @Serializable
@@ -59,6 +65,15 @@ data class CaptureCreateDto(
     @SerialName("captured_at") val capturedAt: String,
     @SerialName("image_sha256") val imageSha256: String? = null,
     @SerialName("image_content_type") val imageContentType: String = "image/jpeg",
+    @SerialName("contract_version") val contractVersion: String? = null,
+    @SerialName("result_image_sha256") val resultImageSha256: String? = null,
+    @SerialName("image_role") val imageRole: String? = null,
+    @SerialName("source_image_sha256") val sourceImageSha256: String? = null,
+    @SerialName("result_serial") val resultSerial: String? = null,
+    @SerialName("result_issuer_id") val resultIssuerId: String? = null,
+    @SerialName("result_sequence") val resultSequence: String? = null,
+    @SerialName("payload_canonical") val payloadCanonical: String? = null,
+    @SerialName("payload_hash") val payloadHash: String? = null,
     @SerialName("test_type") val testType: String = "",
 )
 
@@ -93,6 +108,25 @@ data class AnalysisUploadDto(
 // 모르는 필드와 빈 본문에도 깨지지 않게 해석하기 위해서다([ServerReply] 참고).
 
 interface Mark1Api {
+    // Snapshot bodies have already been serialized. Send the stored bytes unchanged on every retry.
+    @POST("api/v1/persons")
+    suspend fun createFrozenPerson(@Body body: okhttp3.RequestBody): Response<ResponseBody>
+
+    @POST("api/v1/captures")
+    suspend fun createFrozenCapture(@Body body: okhttp3.RequestBody): Response<ResponseBody>
+
+    @POST("api/v1/captures/{captureId}/analysis")
+    suspend fun uploadFrozenAnalysis(@Path("captureId") captureId: String,
+        @Header("X-Upload-Id") uploadId: String, @Body body: okhttp3.RequestBody): Response<ResponseBody>
+
+    @GET("api/v1/capabilities")
+    suspend fun capabilities(): Response<ResponseBody>
+
+    @Multipart
+    @POST("api/v1/captures/{captureId}/result-image")
+    suspend fun uploadResultImage(@Path("captureId") captureId: String,
+        @Header("X-Upload-Id") uploadId: String, @Part file: MultipartBody.Part): Response<ResponseBody>
+
     @POST("api/v1/auth/login")
     suspend fun login(@Body body: LoginRequestDto): Response<ResponseBody>
 
@@ -118,12 +152,21 @@ interface Mark1Api {
     ): Response<ResponseBody>
 
     @POST("api/v1/captures/{captureId}/analysis")
+    suspend fun uploadDualAnalysis(
+        @Path("captureId") captureId: String,
+        @Header("X-Upload-Id") uploadId: String,
+        @Body body: kotlinx.serialization.json.JsonObject,
+    ): Response<ResponseBody>
+
+    @POST("api/v1/captures/{captureId}/analysis")
     suspend fun uploadAnalysis(
         @Path("captureId") captureId: String,
         @Header("X-Upload-Id") uploadId: String,
         @Body body: AnalysisUploadDto,
     ): Response<ResponseBody>
 }
+
+class InsecureServerUrlException : IllegalArgumentException("HTTPS is required for this server")
 
 object ApiClient {
     // encodeDefaults = true: 앱이 가진 값(0, false, "")을 "생략"과 구분해 그대로 보낸다. null 은 보내지 않는다.
@@ -148,6 +191,12 @@ object ApiClient {
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(120, TimeUnit.SECONDS)
             .also(configure)
+
+        val url = baseUrl.toHttpUrl()
+        if (!url.isHttps && !(BuildConfig.DEBUG && url.host in setOf("localhost", "127.0.0.1"))) {
+            throw InsecureServerUrlException()
+        }
+        clientBuilder.followSslRedirects(false)
 
         if (accessToken != null) {
             clientBuilder.addInterceptor { chain ->

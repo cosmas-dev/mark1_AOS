@@ -1,0 +1,17 @@
+# Only the opt-in shadow variant links the pinned CPU runtime.
+execute_process(COMMAND git -C "${MARK1_GEMMA_SOURCE}" rev-parse HEAD
+                OUTPUT_VARIABLE llama_revision OUTPUT_STRIP_TRAILING_WHITESPACE)
+if(NOT llama_revision STREQUAL "6606b17dd38199a6320ea788536ab14007ebe60c")
+    message(FATAL_ERROR "Unexpected llama.cpp revision for Gemma shadow inference")
+endif()
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_MTMD ON CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_COMMON OFF CACHE BOOL "" FORCE)
+set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
+set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
+set(GGML_CPU_KLEIDIAI OFF CACHE BOOL "" FORCE)
+set(MTMD_VIDEO OFF CACHE BOOL "" FORCE)
+add_subdirectory("${MARK1_GEMMA_SOURCE}" llama EXCLUDE_FROM_ALL)
+add_library(reading_gemma SHARED gemma_jni.cpp)
+target_link_libraries(reading_gemma PRIVATE mtmd llama)
+target_link_options(reading_gemma PRIVATE "-Wl,-z,max-page-size=16384")

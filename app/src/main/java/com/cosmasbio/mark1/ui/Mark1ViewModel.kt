@@ -1,11 +1,23 @@
 package com.cosmasbio.mark1.ui
 
+import com.cosmasbio.mark1.data.input.*
+import com.cosmasbio.mark1.data.reading.ExamPlace
+import com.cosmasbio.mark1.data.location.RegistrationLocationException
+import com.cosmasbio.mark1.data.location.RegistrationLocationProvider
+import com.cosmasbio.mark1.data.location.RegistrationLocationFailure
+import java.time.LocalDate
+import kotlinx.coroutines.withContext
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import android.net.Network
 import com.cosmasbio.mark1.analyzer.IvdAnalyzerRepository
+// [임시 비활성] 4스팟 인식(LiteRT). 다시 쓰려면 주석을 풀고 아래 captureDemoDots 호출도 되돌린다.
+// import com.cosmasbio.mark1.analyzer.captureDemoDots
+import com.cosmasbio.mark1.data.demo.DemoDashboardUpload
+import com.cosmasbio.mark1.data.demo.OfflineDemo
+import com.cosmasbio.mark1.BuildConfig
 import com.cosmasbio.mark1.data.auth.LoginHistoryStore
 import com.cosmasbio.mark1.data.auth.ServerCredentialStore
 import com.cosmasbio.mark1.data.remote.SyncConfig
@@ -26,7 +38,7 @@ import com.cosmasbio.mark1.iot.GistFlutterCaptureClient
 import com.cosmasbio.mark1.model.AppUiState
 import com.cosmasbio.mark1.model.CaptureResult
 import com.cosmasbio.mark1.model.CaptureUiState
-import com.cosmasbio.mark1.model.ExamHistoryRow
+import com.cosmasbio.mark1.model.ExamHistoryQuery
 import com.cosmasbio.mark1.model.LoginUiState
 import com.cosmasbio.mark1.model.PersonEditTarget
 import com.cosmasbio.mark1.model.PersonInfo
@@ -57,9 +69,108 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
     private val analyzerRepository = IvdAnalyzerRepository()
     private val database = Mark1Database.getInstance(application.applicationContext)
     private val examRepository = ExamRepository(database)
+    private val readerInputs = ReaderInputStore(application, database)
+
+    private val examLocationProvider = RegistrationLocationProvider(application)
+
+    private suspend fun examPlace(): ExamPlace = try {
+        val fix = examLocationProvider.current(resolveRegion = false)
+        ExamPlace(ExamPlace.State.CAPTURED, fix.latitude, fix.longitude, fix.accuracyMeters, fix.capturedAt)
+    } catch (e: RegistrationLocationException) {
+        ExamPlace(when (e.reason) {
+            RegistrationLocationFailure.PERMISSION -> ExamPlace.State.PERMISSION
+            RegistrationLocationFailure.DISABLED -> ExamPlace.State.DISABLED
+            RegistrationLocationFailure.UNAVAILABLE -> ExamPlace.State.UNAVAILABLE
+        })
+    } catch (e: SecurityException) {
+        ExamPlace(ExamPlace.State.PERMISSION)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: RuntimeException) {
+        ExamPlace(ExamPlace.State.UNAVAILABLE)
+    }
+
+    internal suspend fun checkKit(id: String, wire: String): KitQr =
+        KitQr.parse(wire, LocalDate.now(), BuildConfig.DEBUG).also { readerInputs.checkAvailable(id, it) }
+
+    internal suspend fun captureKitInput(id: String, kit: KitQr): KitInputReceipt =
+        withContext(Dispatchers.IO) {
+            val row = readerInputs.capture(id, kit, draft.value.person.personId, serverCredentialStore.userId(),
+                deviceManager.status.value.modelName, locate = ::examPlace, receive = captureClient::receiveCrop)
+            readerInputs.receipt(row, analyzerRepository)
+        }
+
+    internal suspend fun savedKitInputs() = examRepository
+        .storedExamIndex(draft.value.person.personId, serverCredentialStore.userId(), includeLegacy = false)
+
+    internal suspend fun reportRevision(id: String, revision: Int): KitInputReceipt? {
+        val input = database.readerInputDao().byId(id) ?: return null
+        val owner = serverCredentialStore.userId()
+        if (input.ownerUserId != owner || (owner == null && input.personId != draft.value.person.personId)) return null
+        return readerInputs.savedRevision(id, revision, input.personId, owner)
+    }
+
+    internal suspend fun kitInput(id: String, revision: Int?): KitInputReceipt? = database.readerInputDao().byId(id)?.takeIf {
+        it.ownerUserId == serverCredentialStore.userId() && it.personId == draft.value.person.personId
+    }?.let {
+        if (revision == null) readerInputs.receipt(it, analyzerRepository)
+        else readerInputs.savedRevision(id, revision, it.personId, it.ownerUserId)
+    }
+
+    private val resultProcessor = com.cosmasbio.mark1.data.integrity.ResultImageProcessor(application, database)
     private val authRepository = AuthRepository(database)
     private val serverCredentialStore = ServerCredentialStore(application.applicationContext)
     private val loginHistory = LoginHistoryStore(application.applicationContext)
+    private val demoDashboardUpload = DemoDashboardUpload(application, examRepository, resultProcessor, serverCredentialStore)
+    private val _demoUploadInProgress = MutableStateFlow<String?>(null)
+    val demoUploadInProgress = _demoUploadInProgress.asStateFlow()
+
+    private val _demoDashboardConnected = MutableStateFlow(serverCredentialStore.userId() != null)
+    val demoDashboardConnected = _demoDashboardConnected.asStateFlow()
+
+    fun observeDemoCapture(captureId: String) = database.captureDao().observeById(captureId)
+
+    fun connectDemoDashboard(email: String, password: String, onConnected: () -> Unit) {
+        if (!BuildConfig.OFFLINE_DEMO || _loginState.value.submitting) return
+        _loginState.value = LoginUiState(submitting = true)
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val userId = email.trim().lowercase(java.util.Locale.ROOT)
+            try {
+                val tokens = serverLogin(SyncConfig.serverUrl(app), userId, password)
+                check(serverCredentialStore.save(userId, password))
+                serverCredentialStore.saveTokens(userId, tokens.accessToken, tokens.refreshToken, tokens.expiresIn)
+                _demoDashboardConnected.value = true
+                _loginState.value = LoginUiState()
+                onConnected()
+            } catch (error: CancellationException) {
+                _loginState.value = LoginUiState()
+                throw error
+            } catch (error: Exception) {
+                val message = if (error is ServerHttpException && error.code in listOf(400, 401, 403, 422)) {
+                    R.string.vm_login_invalid_credentials
+                } else R.string.vm_login_generic_error
+                _loginState.value = LoginUiState(error = app.getString(message))
+            }
+        }
+    }
+
+    fun submitDemoCapture(captureId: String) {
+        if (!BuildConfig.OFFLINE_DEMO || _demoUploadInProgress.value != null) return
+        _demoUploadInProgress.value = captureId
+        viewModelScope.launch {
+            try {
+                demoDashboardUpload.submit(captureId)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.w("Mark1ViewModel", "Demo upload could not be started (${error.javaClass.simpleName})")
+                _events.emit("Could not upload the demo result. The test record is saved.")
+            } finally {
+                _demoUploadInProgress.value = null
+            }
+        }
+    }
 
     private val loading = MutableStateFlow(true)
     private val draft = MutableStateFlow(TestDraft())
@@ -113,12 +224,11 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
             initialValue = emptyList(),
         )
 
-    val examHistory: StateFlow<List<ExamHistoryRow>> = examRepository.examHistory()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = emptyList(),
-        )
+    fun latestExamTime() = examRepository.latestExamTime(!BuildConfig.OFFLINE_DEMO, serverCredentialStore.userId(), draft.value.person.personId)
+
+    fun examHistory(query: ExamHistoryQuery, requestedPages: StateFlow<Int>) =
+        examRepository.examHistory(query, requestedPages, includeReader = !BuildConfig.OFFLINE_DEMO,
+            readerOwner = serverCredentialStore.userId(), readerPerson = draft.value.person.personId)
 
     init {
         viewModelScope.launch {
@@ -293,6 +403,7 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun restoreKnownDeviceConnection() {
+        if (com.cosmasbio.mark1.BuildConfig.OFFLINE_DEMO || com.cosmasbio.mark1.BuildConfig.SKIP_DEVICE_CONNECTION) return
         if (isCosmasConnectionProcessing) return
 
         // 소켓이 이미 연결돼 있다면 재연결은 필요 없지만, 화면을 다시 열 때마다
@@ -462,7 +573,12 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
                     captureState.value = captureState.value.copy(remainingSeconds = remaining)
                 }
 
-                val rawCapture = captureClient.captureAndSave(
+                // 기기 연동을 잠시 건너뛰는 동안(SKIP_DEVICE_CONNECTION)에는 촬영 · 분석을 가짜로 진행한다. 실제 촬영 코드(captureClient)는 그대로 둔다.
+                val rawCapture = if (com.cosmasbio.mark1.BuildConfig.OFFLINE_DEMO || com.cosmasbio.mark1.BuildConfig.SKIP_DEVICE_CONNECTION) {
+                    delay(1200)
+                    // [임시 비활성] 4스팟 인식: captureDemoDots(getApplication(), currentDraft) ?:
+                    OfflineDemo.capture(getApplication(), currentDraft)
+                } else captureClient.captureAndSave(
                     name = currentDraft.name.ifBlank { "sample" },
                     type = currentDraft.type,
                     info = currentDraft.info,
@@ -480,7 +596,10 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
                     "analysis"
                 ).absolutePath
 
-                val analysis = analyzerRepository.analyzeStrip(
+                val analysis = if (com.cosmasbio.mark1.BuildConfig.OFFLINE_DEMO || com.cosmasbio.mark1.BuildConfig.SKIP_DEVICE_CONNECTION) {
+                    delay(1800)
+                    requireNotNull(rawCapture.analysis)
+                } else analyzerRepository.analyzeStrip(
                     imagePath = rawCapture.imagePath,
                     outputDir = analysisOutputDir,
                     manualRoi = null,
@@ -490,7 +609,6 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
                 Log.d("ANALYSIS", "exists=${f.exists()} size=${f.length()}")
 
                 val finalResult = rawCapture.copy(analysis = analysis)
-                latestCaptureResult.value = finalResult
 
                 // 네트워크 성공 여부와 무관하게 검사 데이터를 Room 에 먼저 저장한다.
                 val personInfo = currentDraft.person.takeIf { !it.isEmpty }
@@ -499,10 +617,14 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
                     person = personInfo,
                     capture = finalResult,
                     analysis = analysis,
-                    deviceId = deviceManager.status.value.modelName,
-                    ownerUserId = serverCredentialStore.userId(),
+                    deviceId = if (com.cosmasbio.mark1.BuildConfig.OFFLINE_DEMO || com.cosmasbio.mark1.BuildConfig.SKIP_DEVICE_CONNECTION) OfflineDemo.DEVICE_ID else deviceManager.status.value.modelName,
+                    // 가짜 촬영은 서버로 보내지 않도록 소유자 없이 저장한다(Daos.findPendingSync 도 DEMO 기기를 제외).
+                    ownerUserId = if (com.cosmasbio.mark1.BuildConfig.READER_TEST_MODE || com.cosmasbio.mark1.BuildConfig.SKIP_DEVICE_CONNECTION) null else serverCredentialStore.userId(),
                 )
-                examRepository.markUploadPending(captureId)
+                // Schedule recovery before generation as well, so process death cannot strand a saved exam.
+                SyncWorker.enqueue(getApplication())
+                resultProcessor.prepare(captureId)
+                latestCaptureResult.value = examRepository.captureResultOf(captureId)
                 SyncWorker.enqueue(getApplication())
                 Log.d("Mark1ViewModel", "exam saved locally captureId=$captureId")
 
@@ -537,6 +659,15 @@ class Mark1ViewModel(application: Application) : AndroidViewModel(application) {
     /** Diagnosis Report에서 과거 검사 기록을 선택했을 때 그 결과를 다시 불러온다. */
     suspend fun loadCaptureResult(captureId: String): CaptureResult? =
         examRepository.captureResultOf(captureId)
+
+    /** Resume the saved exam; never recapture or reset upload/analysis state. */
+    suspend fun prepareResultImage(captureId: String): CaptureResult? {
+        resultProcessor.prepare(captureId)
+        SyncWorker.enqueue(getApplication())
+        return examRepository.captureResultOf(captureId).also {
+            if (latestCaptureResult.value?.captureId == captureId) latestCaptureResult.value = it
+        }
+    }
 
     suspend fun loadPersonInfo(personId: String?): PersonInfo? =
         examRepository.personInfo(personId)

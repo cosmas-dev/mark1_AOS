@@ -53,6 +53,8 @@ data class PersonEntity(
     val phoneNumber: String,
     val organization: String,
     val createdAt: Long,
+    @androidx.room.Embedded(prefix = "registration_")
+    val registrationLocation: com.cosmasbio.mark1.model.RegistrationLocation? = null,
 )
 
 @Entity(
@@ -65,7 +67,8 @@ data class PersonEntity(
             onDelete = ForeignKey.SET_NULL,
         )
     ],
-    indices = [Index("personId"), Index("syncStatus"), Index("capturedAt")],
+    indices = [Index("personId"), Index("syncStatus"), Index("capturedAt"),
+        Index("resultSerial", unique = true), Index(value = ["resultIssuerId", "resultSequence"], unique = true)],
 )
 data class CaptureEntity(
     @PrimaryKey val captureId: String,
@@ -85,6 +88,8 @@ data class CaptureEntity(
      * 항상 같은 값을 쓴다. ③ 본문의 `upload_id` 와 ④⑤ 요청의 `X-Upload-Id` 헤더에 실린다.
      */
     val uploadId: String? = null,
+    /** Serialized requests saved before the first network call; retries must not read edited person data. */
+    val uploadSnapshot: String? = null,
     /** 단계별 서버 접수 여부. 성공한 단계는 저장해 두고, 재시도 때 실패한 단계부터 이어서 보낸다. */
     @ColumnInfo(defaultValue = "0") val personSynced: Boolean = false,
     @ColumnInfo(defaultValue = "0") val metaSynced: Boolean = false,
@@ -101,6 +106,22 @@ data class CaptureEntity(
     val interpretationStatus: String? = null,
     /** 서버가 마지막으로 준 접수 영수증 ID(`receipt_id`). 서버 담당자가 이 묶음을 추적할 때 쓴다. */
     val receiptId: String? = null,
+    @ColumnInfo(defaultValue = "'LEGACY'") val resultStatus: ResultStatus = ResultStatus.LEGACY,
+    val resultError: String? = null,
+    val resultSerial: String? = null,
+    val resultIssuerId: String? = null,
+    val resultSequence: Long? = null,
+    val payloadCanonical: String? = null,
+    val payloadHash: String? = null,
+    val resultImagePath: String? = null,
+    val resultSha256: String? = null,
+    @ColumnInfo(defaultValue = "0") val resultImageSynced: Boolean = false,
+    val remoteResultImageKey: String? = null,
+    val sourceImageSha256: String? = null,
+    @ColumnInfo(defaultValue = "'ORIGINAL'") val imageRole: String = "ORIGINAL",
+    /** Historical cleanup marker retained for compatibility. Originals are no longer automatically deleted. */
+    val sourceCleanupPath: String? = null,
+
 )
 
 @Entity(
@@ -140,3 +161,9 @@ data class AnalysisEntity(
     val rawJson: String,
     val analyzedAt: Long,
 )
+
+/** Independent of server transfer status. READY files are immutable. */
+enum class ResultStatus { LEGACY, PENDING, FAILED, READY }
+
+@Entity(tableName = "serial_counter")
+data class SerialCounterEntity(@PrimaryKey val issuerId: String, val lastSequence: Long)
